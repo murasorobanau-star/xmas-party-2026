@@ -17,8 +17,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      # 管理画面・受付画面のパスワード。作成時に Render の画面で入力します（ここには書かない）
+      # 管理画面・受付画面のパスワード。Render が推測されにくい値を自動で作ります。
+      # 確認・変更は Render の画面の Environment から（ここには書かない）
       - key: ADMIN_PASSWORD
-        sync: false
+        generateValue: true
       - key: STAFF_PASSWORD
-        sync: false
+        generateValue: true
