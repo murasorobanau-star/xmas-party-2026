@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d2b1f">
+<title>受付 | Christmas Party 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .scanner { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 1 / 1; }
+  .scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scanner .frame { position: absolute; inset: 18%; border: 4px solid var(--gold); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+  .scanner .hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: #fff; font-weight: 700; text-shadow: 0 1px 3px #000; }
+  .result-name { font-size: 1.6rem; font-weight: 900; text-align: center; margin: 4px 0; }
+  .pick { display: block; width: 100%; text-align: left; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; margin: 6px 0; cursor: pointer; }
+  .pick b { font-size: 1.05rem; }
+  .counter { color: #fff; text-align: center; font-weight: 700; margin-bottom: 12px; }
+  .counter b { color: var(--gold); font-size: 1.3rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand"><div class="kicker">Staff only</div><h1><span class="gold">Reception</span><small>受付</small></h1><p id="ev">Christmas Party 2026</p></header>
+
+  <section id="login" class="card hidden">
+    <h2>スタッフ用パスワード</h2>
+    <form id="loginForm">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="パスワード" required>
+      <button class="btn block" style="margin-top:10px">はじめる</button>
+    </form>
+    <div id="loginMsg"></div>
+  </section>
+
+  <main id="main" class="hidden">
+    <div class="counter">受付済み <b id="cIn">0</b> / <span id="cAll">0</span> 人</div>
+
+    <section id="scanCard" class="card">
+      <h2>① チケットのQRを読み取る</h2>
+      <div class="scanner" id="scanner">
+        <video id="video" playsinline muted></video>
+        <div class="frame"></div>
+        <div class="hint" id="scanHint">QRを枠の中に</div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn green grow" id="camBtn">📷 カメラを起動</button>
+      </div>
+      <div id="camMsg"></div>
+      <details style="margin-top:12px">
+        <summary><b>QRが読めないとき（番号・名前で探す）</b></summary>
+        <form id="codeForm" class="row" style="margin-top:8px">
+          <input id="code" class="grow" inputmode="numeric" placeholder="バーコード番号 / 注文番号">
+          <button class="btn small">照合</button>
+        </form>
+        <form id="searchForm" class="row" style="margin-top:8px">
+          <input id="q" class="grow" placeholder="名前・メールで検索">
+          <button class="btn small">検索</button>
+        </form>
+        <button class="btn ghost small" id="walkBtn" type="button" style="margin-top:8px">＋ リストに無い人を追加</button>
+        <form id="walkForm" class="hidden" style="margin-top:8px">
+          <div class="row"><input id="wFirst" class="grow" placeholder="名 First name"><input id="wLast" class="grow" placeholder="姓 Last name"></div>
+          <input id="wEmail" type="email" placeholder="メール（任意）" style="margin-top:8px">
+          <input id="wNote" placeholder="メモ（例：当日券・招待）" style="margin-top:8px">
+          <button class="btn block green" style="margin-top:8px">追加して受付する</button>
+        </form>
+      </details>
+      <div id="candidates"></div>
+    </section>
+
+    <section id="resultCard" class="card green hidden">
+      <div id="resultMsg"></div>
+      <div class="result-name" id="rName"></div>
+      <h2 class="center">② 参加者にこのQRを読み取ってもらう</h2>
+      <p class="muted center">参加者のスマホのカメラで読み取ると、専用ページが開きます</p>
+      <div class="center"><div class="qrbox" id="rQR"></div></div>
+      <p class="muted center" style="word-break:break-all;font-size:.75rem" id="rUrl"></p>
+      <div id="rChar" style="margin-top:12px"></div>
+      <div class="mynum" style="margin:10px 0" id="rNum"></div>
+      <button class="btn block" id="nextBtn" style="margin-top:8px">次の人へ ▶</button>
+    </section>
+
+    <p class="center"><button class="btn ghost small" id="logoutBtn" style="color:#fff">ログアウト</button></p>
+  </main>
+</div>
+<script src="/vendor/jsQR.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/staff.js"></script>
+</body>
+</html>

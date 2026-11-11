@@ -1,0 +1,24 @@
+# Render の設定（Blueprint）
+# まずは無料プラン（free）で作ります。代表に見せる・リハーサルに使う段階はこれで足ります。
+# 無料プランは15分操作が無いとスリープし、再起動するとデータ（受付・チーム）が消えます。
+# 本番前日（12/23）に、Render の画面で次の2つを行ってください（ここから費用がかかります）。
+#   1. Settings → Instance Type を Starter に変更
+#   2. Disks → Add Disk（Mount Path: /var/data、Size: 1 GB）を追加し、
+#      Environment に DATA_DIR = /var/data を追加
+services:
+  - type: web
+    name: xmas-party-2026
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/public
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # 管理画面・受付画面のパスワード。作成時に Render の画面で入力します（ここには書かない）
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STAFF_PASSWORD
+        sync: false

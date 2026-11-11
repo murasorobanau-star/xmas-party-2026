@@ -1,0 +1,264 @@
+'use strict';
+(function () {
+  const { store, api, live, netBar, qrSVG, esc, $, $$ } = App;
+  let key = store.get('adminKey');
+  const H = () => ({ 'X-Key': key });
+  let D = null; // /api/admin/state
+  let view = store.get('adminView') || 'dash';
+  let settingsDirty = false;
+
+  // ---------- ログイン ----------
+  async function load() {
+    try {
+      D = await api('/api/admin/state', { headers: H() });
+      $('#login').classList.add('hidden');
+      $('#main').classList.remove('hidden');
+      render();
+    } catch (e) {
+      if (e.status === 401) {
+        store.del('adminKey');
+        $('#login').classList.remove('hidden');
+        $('#main').classList.add('hidden');
+        if (key) $('#loginMsg').innerHTML = '<div class="msg err">パスワードが違います</div>';
+      } else netBar(false, '⚠ サーバーにつながりません');
+    }
+  }
+  $('#loginForm').onsubmit = (e) => { e.preventDefault(); key = $('#pw').value.trim(); store.set('adminKey', key); load(); };
+  $('#logoutBtn').onclick = () => { store.del('adminKey'); location.reload(); };
+  if (key) load(); else $('#login').classList.remove('hidden');
+
+  let reloadTimer = null;
+  live({ role: 'admin' }, {
+    changed: () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => key && load(), 600); },
+  }, (ok) => { netBar(ok, '⚠ 通信が途切れています。表示が古い可能性があります'); if (ok && key) load(); });
+
+  // ---------- 画面切り替え ----------
+  $$('#nav button').forEach((b) => (b.onclick = () => { view = b.dataset.v; store.set('adminView', view); render(); }));
+
+  function render() {
+    if (!D) return;
+    $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === view));
+    $$('[data-view]').forEach((s) => s.classList.toggle('hidden', s.dataset.view !== view));
+    $('#ev').textContent = `${D.settings.eventName}　${D.settings.date}　${D.settings.venue}`;
+    renderDash();
+    renderTeams();
+    renderPeople();
+    renderScreen();
+    if (!settingsDirty) renderSettings();
+    $('#logList').innerHTML = D.log.map((l) => `<li><span class="muted">${new Date(l.at).toLocaleTimeString('ja-JP')}</span>　${esc(l.text)}</li>`).join('') || '<li class="muted">まだありません</li>';
+  }
+
+  function renderDash() {
+    const s = D.stats;
+    const flagged = D.attendees.filter((a) => a.cancelled || a.inLatestImport === false).length;
+    const k = [
+      ['受付済み', `${s.checkedIn} / ${s.total}`],
+      ['結成済みチーム', `${s.formedTeams}`],
+      ['結成した人の割合', `${s.formedPct}%`],
+      ['未結成チーム（2人以上）', `${s.fullTeams - s.formedTeams}`],
+      ['相手待ち（1人）', `${s.waiting}`],
+      ['要確認のチケット', `${flagged}`],
+    ];
+    $('#kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+    $('#barIn').style.width = (s.total ? (s.checkedIn / s.total) * 100 : 0) + '%';
+    $('#barForm').style.width = s.formedPct + '%';
+    $('#closedState').textContent = D.closed ? '締め切り済み' : '受付中';
+    $('#closedState').className = 'status ' + (D.closed ? 'formed' : 'waiting');
+  }
+
+  function teamState(t) {
+    if (t.formedAt) return 'formed';
+    return t.members.length < 2 ? 'waiting' : 'searching';
+  }
+  const LABEL = { formed: '結成済み', waiting: '相手待ち', searching: '未結成' };
+
+  function renderTeams() {
+    const f = $('#teamFilter').value;
+    const q = $('#teamQ').value.trim().toLowerCase();
+    const list = D.teams.filter((t) => (f === 'all' || teamState(t) === f) && (!q || [t.character.ja, t.character.en, ...t.members.map((m) => m.name + ' ' + m.number)].join(' ').toLowerCase().includes(q)));
+    $('#teamCount').textContent = `${list.length} チーム表示中（全 ${D.teams.length}）`;
+    const options = D.teams.map((t) => `<option value="${esc(t.id)}">${esc(t.character.ja)}（${t.members.length}人）</option>`).join('');
+    $('#teamList').innerHTML = list.map((t) => {
+      const st = teamState(t);
+      return `<div class="team">
+        <div class="ico" style="--c:${esc(t.character.color)}"><img src="/img/animals/${esc(t.character.animalId)}.jpg" alt="" loading="lazy"><span class="badge">${App.icon(t.character.itemId)}</span></div>
+        <div><b>${esc(t.character.ja)}</b> <span class="status ${st}">${LABEL[st]}</span><div class="mem">
+          ${t.members.map((m) => `<span class="chip ${m.confirmed ? 'ok' : ''}">${esc(m.name)} #${m.number}${m.confirmed ? ' ✓' : ''}
+            <a href="#" data-move="${esc(m.id)}" title="別のチームへ移動">⇄</a></span>`).join('')}
+        </div></div>
+        <div>${t.members.length >= 2 ? (t.formedAt ? `<button class="btn ghost small" data-unform="${esc(t.id)}">未結成に戻す</button>` : `<button class="btn green small" data-form="${esc(t.id)}">結成にする</button>`) : ''}</div>
+      </div>`;
+    }).join('') || '<p class="muted">該当なし</p>';
+    $$('#teamList [data-form]').forEach((b) => (b.onclick = () => post('/api/admin/team-formed', { teamId: b.dataset.form, formed: true })));
+    $$('#teamList [data-unform]').forEach((b) => (b.onclick = () => confirm('このチームを未結成に戻しますか？') && post('/api/admin/team-formed', { teamId: b.dataset.unform, formed: false })));
+    $$('#teamList [data-move]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openMove(a.dataset.move, options); }));
+  }
+
+  function openMove(attendeeId, options) {
+    const p = D.attendees.find((a) => a.id === attendeeId);
+    const box = document.createElement('div');
+    box.className = 'card';
+    box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(92vw,460px)';
+    box.innerHTML = `<h2>${esc(p.name)} #${p.number} を移動</h2>
+      <select id="mvSel"><option value="">（新しいチームを作る）</option>${options}</select>
+      <div class="row" style="margin-top:10px"><button class="btn" id="mvOk">移動する</button><button class="btn ghost" id="mvNo">やめる</button></div>`;
+    document.body.appendChild(box);
+    box.querySelector('#mvNo').onclick = () => box.remove();
+    box.querySelector('#mvOk').onclick = async () => { await post('/api/admin/move', { attendeeId, teamId: box.querySelector('#mvSel').value }); box.remove(); };
+  }
+
+  function renderPeople() {
+    const f = $('#pplFilter').value;
+    const q = $('#pplQ').value.trim().toLowerCase();
+    const list = D.attendees
+      .filter((a) => f === 'all' || (f === 'in' && a.checkedInAt) || (f === 'notin' && !a.checkedInAt) || (f === 'flag' && (a.cancelled || a.inLatestImport === false)))
+      .filter((a) => !q || [a.name, a.email, a.orderNo, a.barcode, a.number].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (b.checkedInAt || 0) - (a.checkedInAt || 0) || a.name.localeCompare(b.name));
+    $('#pplList').innerHTML = list.slice(0, 400).map((a) => `<tr>
+      <td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.email)} ${a.orderNo ? '・' + esc(a.orderNo) : ''}</span>
+        ${a.cancelled ? '<span class="status waiting">キャンセル</span>' : ''}${a.inLatestImport === false ? '<span class="status waiting">最新CSVに無い</span>' : ''}${a.source === 'manual' ? '<span class="chip">当日追加</span>' : ''}</td>
+      <td>${a.checkedInAt ? new Date(a.checkedInAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+      <td>${a.number ? '#' + a.number : ''}</td>
+      <td>${a.character ? a.character.animal + a.character.item + ' ' + esc(a.character.ja) : ''}</td>
+      <td>${a.checkedInAt
+        ? `<button class="btn ghost small" data-qr="${esc(a.id)}">QR</button> <button class="btn ghost small" data-undo="${esc(a.id)}">受付取消</button>`
+        : `<button class="btn green small" data-in="${esc(a.id)}">受付する</button>`}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="muted">該当なし</td></tr>';
+    $$('#pplList [data-in]').forEach((b) => (b.onclick = () => post('/api/staff/checkin', { attendeeId: b.dataset.in })));
+    $$('#pplList [data-undo]').forEach((b) => (b.onclick = () => confirm('受付を取り消しますか？渡したQRは使えなくなり、チームからも外れます。') && post('/api/admin/undo-checkin', { attendeeId: b.dataset.undo })));
+    $$('#pplList [data-qr]').forEach((b) => (b.onclick = () => {
+      const a = D.attendees.find((x) => x.id === b.dataset.qr);
+      $('#qrName').textContent = `${a.name} #${a.number}`;
+      $('#qrBox').innerHTML = qrSVG(a.loginUrl);
+      $('#qrUrl').textContent = a.loginUrl;
+      $('#qrCard').classList.remove('hidden');
+      $('#qrCard').scrollIntoView({ behavior: 'smooth' });
+    }));
+  }
+  $('#qrClose').onclick = () => $('#qrCard').classList.add('hidden');
+  ['#teamFilter', '#teamQ'].forEach((s) => ($(s).oninput = renderTeams));
+  ['#pplFilter', '#pplQ'].forEach((s) => ($(s).oninput = renderPeople));
+
+  // ---------- スクリーン ----------
+  function renderScreen() {
+    $('#scrUrl').textContent = location.origin + '/screen';
+    $$('#scrBtns .btn').forEach((b) => b.classList.toggle('on', b.dataset.m === D.screen.mode));
+    $('#scrAuto').checked = !!D.screen.auto;
+    if (document.activeElement !== $('#scrMsg')) $('#scrMsg').value = D.screen.message || '';
+  }
+  $$('#scrBtns .btn').forEach((b) => (b.onclick = () => post('/api/admin/screen', { mode: b.dataset.m, auto: false })));
+  $('#scrAuto').onchange = (e) => post('/api/admin/screen', { auto: e.target.checked });
+  $('#scrMsgBtn').onclick = () => post('/api/admin/screen', { mode: 'message', message: $('#scrMsg').value, auto: false });
+
+  // ---------- 締め切り・書き出し ----------
+  $('#closeBtn').onclick = async () => {
+    if (!confirm('締め切り処理をしますか？相手待ちの人どうしを組ませます。')) return;
+    const r = await post('/api/admin/close');
+    if (r) alert(`${r.paired} 組をまとめました${r.joined3 ? '。1人を3人チームに入れました' : ''}`);
+  };
+  $('#reopenBtn').onclick = () => post('/api/admin/reopen');
+  $('#exportBtn').onclick = async () => {
+    const r = await api('/api/admin/export.csv', { headers: H(), raw: true });
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `参加者一覧_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.csv`;
+    a.click();
+  };
+
+  // ---------- CSV ----------
+  let csvText = '';
+  $('#csvFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    csvText = f ? await f.text() : '';
+    $('#csvImport').disabled = true;
+    $('#csvResult').innerHTML = '';
+  };
+  $('#csvPreview').onclick = async () => {
+    if (!csvText) return alert('CSVファイルを選んでください');
+    try {
+      const r = await api('/api/admin/import?dry=1', { method: 'POST', headers: { ...H(), 'Content-Type': 'text/csv' }, body: csvText });
+      const cols = Object.entries(r.columns).map(([k, v]) => `<span class="chip">${esc(k)} ← 「${esc(v)}」</span>`).join('');
+      $('#csvResult').innerHTML = `<div class="msg ${r.warnings.length ? 'warn' : 'ok'}">${r.count} 人分を読み取りました${r.warnings.map((w) => '<br>⚠ ' + esc(w)).join('')}</div>
+        <p><b>読み取った列:</b><br>${cols}</p>
+        <table><tr><th>名前</th><th>メール</th><th>注文</th><th>バーコード</th></tr>${r.sample.map((s) => `<tr><td>${esc(s.firstName)} ${esc(s.lastName)}</td><td>${esc(s.email)}</td><td>${esc(s.orderNo)}</td><td>${esc(s.barcode)}</td></tr>`).join('')}</table>`;
+      $('#csvImport').disabled = false;
+    } catch (e) { $('#csvResult').innerHTML = `<div class="msg err">読み取れませんでした: ${esc(e.message)}</div>`; }
+  };
+  $('#csvImport').onclick = async () => {
+    try {
+      const r = await api('/api/admin/import', { method: 'POST', headers: { ...H(), 'Content-Type': 'text/csv' }, body: csvText });
+      $('#csvResult').innerHTML = `<div class="msg ok">取り込みました：追加 ${r.added} / 更新 ${r.updated} / 今回のCSVに無い ${r.missing}（合計 ${r.total} 人）</div>`;
+      $('#csvImport').disabled = true;
+      load();
+    } catch (e) { $('#csvResult').innerHTML = `<div class="msg err">失敗しました: ${esc(e.message)}</div>`; }
+  };
+
+  // ---------- 設定 ----------
+  let prog = [];
+  let sps = [];
+  function renderSettings() {
+    const s = D.settings;
+    $('#sName').value = s.eventName;
+    $('#sDate').value = s.date;
+    $('#sVenue').value = s.venue;
+    $('#sBingo').value = s.bingoUrl;
+    $('#sBingoScr').value = s.bingoScreenUrl;
+    prog = JSON.parse(JSON.stringify(s.program));
+    sps = JSON.parse(JSON.stringify(s.sponsors));
+    drawProg();
+    drawSp();
+  }
+  function drawProg() {
+    $('#progEd').innerHTML = prog.map((p, i) => `<div class="ed-row">
+      <input data-i="${i}" data-k="time" value="${esc(p.time)}" placeholder="18:00">
+      <input data-i="${i}" data-k="ja" value="${esc(p.ja)}" placeholder="日本語（例：開場・受付）">
+      <input data-i="${i}" data-k="en" value="${esc(p.en)}" placeholder="English (e.g. Doors open)">
+      <button class="btn ghost small" data-del="${i}" title="この行を外す">✕</button></div>`).join('');
+    $$('#progEd input').forEach((el) => (el.oninput = () => { prog[el.dataset.i][el.dataset.k] = el.value; settingsDirty = true; }));
+    $$('#progEd [data-del]').forEach((b) => (b.onclick = () => { prog.splice(+b.dataset.del, 1); settingsDirty = true; drawProg(); }));
+  }
+  function drawSp() {
+    $('#spEd').innerHTML = sps.map((s, i) => `<div class="sp-row">
+      <input data-i="${i}" data-k="name" value="${esc(s.name)}" placeholder="社名">
+      <input data-i="${i}" data-k="url" value="${esc(s.url)}" placeholder="リンク https://">
+      <div class="row"><input data-i="${i}" data-k="logo" value="${esc(s.logo)}" placeholder="ロゴのURL" class="grow"><input type="file" accept="image/*" data-up="${i}" style="width:110px;padding:4px"></div>
+      ${s.logo ? `<img src="${esc(s.logo)}" alt="">` : '<span></span>'}
+      <button class="btn ghost small" data-del="${i}" title="このスポンサーを外す">✕</button></div>`).join('');
+    $$('#spEd input[data-k]').forEach((el) => (el.oninput = () => { sps[el.dataset.i][el.dataset.k] = el.value; settingsDirty = true; }));
+    $$('#spEd [data-del]').forEach((b) => (b.onclick = () => { sps.splice(+b.dataset.del, 1); settingsDirty = true; drawSp(); }));
+    $$('#spEd [data-up]').forEach((el) => (el.onchange = async () => {
+      const f = el.files[0];
+      if (!f) return;
+      try {
+        const r = await api('/api/admin/upload', { method: 'POST', headers: { ...H(), 'Content-Type': f.type }, body: f });
+        sps[el.dataset.up].logo = r.url;
+        settingsDirty = true;
+        drawSp();
+      } catch (e) { alert('ロゴを送れませんでした（PNG・JPEG・WebP・SVG、3MBまで）'); }
+    }));
+  }
+  ['#sName', '#sDate', '#sVenue', '#sBingo', '#sBingoScr'].forEach((s) => ($(s).oninput = () => (settingsDirty = true)));
+  $('#progAdd').onclick = () => { prog.push({ time: '', ja: '', en: '' }); settingsDirty = true; drawProg(); };
+  $('#spAdd').onclick = () => { sps.push({ name: '', url: '', logo: '' }); settingsDirty = true; drawSp(); };
+  $('#saveSettings').onclick = async () => {
+    const r = await post('/api/admin/settings', {
+      eventName: $('#sName').value, date: $('#sDate').value, venue: $('#sVenue').value,
+      bingoUrl: $('#sBingo').value, bingoScreenUrl: $('#sBingoScr').value, program: prog, sponsors: sps,
+    });
+    if (r) { settingsDirty = false; $('#settingsMsg').innerHTML = '<div class="msg ok">保存しました。参加者の画面にもすぐ反映されます</div>'; }
+  };
+  window.addEventListener('beforeunload', (e) => { if (settingsDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  async function post(path, body = {}) {
+    try {
+      const r = await api(path, { method: 'POST', headers: H(), body });
+      load();
+      return r;
+    } catch (e) {
+      if (e.status === 401) { store.del('adminKey'); location.reload(); return null; }
+      alert('失敗しました: ' + (e.data && e.data.error ? e.data.error : e.message));
+      return null;
+    }
+  }
+})();

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Christmas Party 2026 システムの公開費用と準備スケジュール</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  :root { --red: #b3122e; --green: #1d6b3a; --gold: #c99a2e; --ink: #2b1d14; --muted: #6f6253; --line: #e6dccb; --bg: #fbf7ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { background: linear-gradient(120deg, #123d2a, #1d6b3a); color: #fff; border-radius: 10px; padding: 16px 20px; position: relative; overflow: hidden; }
+  header::after { content: '❄  ✦  ❄  ✦  ❄'; position: absolute; right: 18px; top: 10px; opacity: .35; letter-spacing: 4px; }
+  header .kicker { font-size: 9pt; opacity: .85; letter-spacing: .08em; }
+  header h1 { margin: 2px 0 4px; font-size: 18pt; }
+  header p { margin: 0; font-size: 9.5pt; opacity: .9; }
+  h2 { font-size: 12.5pt; margin: 14px 0 6px; padding-left: 10px; border-left: 5px solid var(--red); }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .box .lbl { font-size: 8.5pt; color: var(--muted); font-weight: 700; }
+  .box .val { font-size: 17pt; font-weight: 800; color: var(--red); line-height: 1.25; }
+  .box .val small { font-size: 9pt; color: var(--ink); font-weight: 700; }
+  .box .note { font-size: 8.5pt; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 9.5pt; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #f1e8d6; font-weight: 700; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.total td { font-weight: 800; background: #fdf0f0; border-bottom: 2px solid var(--red); }
+  tr.rec td { background: #eef7f0; }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--green); color: #fff; margin-left: 4px; }
+  .tag.red { background: var(--red); }
+  .tag.gold { background: var(--gold); }
+  .muted { color: var(--muted); font-size: 8.8pt; }
+  .day { border: 1px solid var(--line); border-radius: 10px; margin: 7px 0; overflow: hidden; break-inside: avoid; }
+  .day-h { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; color: #fff; background: var(--green); }
+  .day-h b { font-size: 11.5pt; }
+  .day-h span { font-size: 9pt; opacity: .9; }
+  .day.main .day-h { background: var(--red); }
+  .day.end .day-h { background: #5b4a3a; }
+  .day table { margin: 0; font-size: 9pt; }
+  .callout { font-size: 9pt; }
+  .day td:first-child { width: 62px; font-weight: 800; color: var(--red); white-space: nowrap; }
+  .day td:nth-child(3) { width: 92px; white-space: nowrap; }
+  .who-dev { color: var(--green); font-weight: 700; }
+  .who-rep { color: #1c5aa6; font-weight: 700; }
+  .who-staff { color: #8a5a00; font-weight: 700; }
+  .callout { border-radius: 10px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .callout.warn { background: #fff4dc; border: 1px solid #f0d08c; }
+  .callout.ok { background: #eaf6ee; border: 1px solid #b9dfc5; }
+  .callout b.t { display: block; margin-bottom: 2px; }
+  ul { margin: 4px 0; padding-left: 1.3em; }
+  li { margin: 2px 0; }
+  .page-break { break-before: page; }
+  footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 8pt; color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">🎄 CHRISTMAS PARTY 2026 ｜ 運営チーム共有資料</div>
+  <h1>受付システムの公開費用と準備スケジュール</h1>
+  <p>2026年12月24日（木）18:00〜21:30 ／ The Cavill Hotel（QLD）／ 参加予定 約300名</p>
+</header>
+
+<div class="summary">
+  <div class="box"><div class="lbl">費用の合計（目安）</div><div class="val">約 1.9 <small>豪ドル</small></div><div class="note">約1.20米ドル／2つのアプリの合計</div></div>
+  <div class="box"><div class="lbl">システムを動かす期間</div><div class="val">2.5 <small>日間</small></div><div class="note">12/23 準備 → 12/24 本番 → 12/25 朝に停止</div></div>
+  <div class="box"><div class="lbl">使うサービス</div><div class="val" style="font-size:13pt">Render <small>有料プラン</small></div><div class="note">秒単位の日割り。月契約ではない</div></div>
+</div>
+
+<h2>1. なぜ有料プランにするのか</h2>
+<p style="margin:4px 0">無料プランは15分使わないと停止し、サーバーが再起動すると<b>受付記録とチーム構成が全部消えます</b>。当日の途中で消えると復旧できないため、データが残る有料プランを、必要な期間だけ使います。</p>
+
+<h2>2. 費用の内訳</h2>
+<table>
+  <tr><th>項目</th><th>内容</th><th class="num">月額</th><th class="num">1日あたり</th></tr>
+  <tr><td>受付・チーム結成アプリ</td><td>サーバー（Starter）＋保存用ディスク 1GB</td><td class="num">7.25ドル</td><td class="num">約0.24ドル</td></tr>
+  <tr><td>ビンゴアプリ</td><td>サーバー（Starter）＋保存用ディスク 1GB</td><td class="num">7.25ドル</td><td class="num">約0.24ドル</td></tr>
+  <tr><td>基本料（Hobby プラン）</td><td>1人で管理するため無料</td><td class="num">0ドル</td><td class="num">0ドル</td></tr>
+  <tr><td>通信量</td><td>月5GBまで無料（300人の1晩分は範囲内の見込み）</td><td class="num">0ドル</td><td class="num">0ドル</td></tr>
+  <tr class="total"><td colspan="2">合計</td><td class="num">14.50ドル</td><td class="num">約0.47ドル</td></tr>
+</table>
+
+<table style="margin-top:8px">
+  <tr><th>使い方</th><th class="num">日数</th><th class="num">米ドル</th><th class="num">豪ドル（目安）</th></tr>
+  <tr><td>24日だけ起動する</td><td class="num">1日</td><td class="num">約0.47</td><td class="num">約0.73</td></tr>
+  <tr class="rec"><td><b>前日に準備 → 本番 → 翌朝に停止</b><span class="tag">採用</span></td><td class="num">約2.5日</td><td class="num"><b>約1.20</b></td><td class="num"><b>約1.9</b></td></tr>
+  <tr><td>上記に加え、事前リハーサルを1日</td><td class="num">約3.5日</td><td class="num">約1.65</td><td class="num">約2.6</td></tr>
+</table>
+<p class="muted">※ 1米ドル＝約1.55豪ドルで換算しています。為替、カードの手数料、税金で多少変わります。料金は2026年8月の改定後のもので、契約前に公式ページ（render.com/pricing）で確認します。<br>
+※ 24日だけにすると、当日の朝にすべての準備をすることになります。開発担当者が遅れると始められないため、<b>前日に準備を済ませる形にします</b>。</p>
+
+<h2>3. 運営チームに決めてほしいこと</h2>
+<ul>
+  <li>このスケジュール（12/23準備 → 12/24本番 → 12/25停止）と費用（約1.9豪ドル）で進めてよいか</li>
+  <li>12月23日の準備とスタッフ練習に、誰が何時に参加できるか</li>
+  <li>管理画面を操作する2人目（運営代表者）を誰にするか</li>
+  <li>プログラムとスポンサー素材（社名・ロゴ・リンク）の締め切り（12月20日を提案）</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>4. 準備から停止までのスケジュール</h2>
+<p class="muted" style="margin:0">担当：<span class="who-dev">開発担当者</span> ／ <span class="who-rep">運営代表者</span> ／ <span class="who-staff">受付スタッフ</span></p>
+
+<div class="day">
+  <div class="day-h"><b>12月23日（水）</b><span>前日準備：システムを起動し、本番と同じ状態にする</span></div>
+  <table>
+    <tr><td>午前</td><td>Render で2つのアプリを起動する（有料プランの契約と支払いを含む）。パスワードを設定する</td><td class="who-dev">開発担当者</td></tr>
+    <tr><td>午前</td><td>Eventbrite から参加者のCSVを書き出し、管理画面で取り込む</td><td class="who-dev">開発担当者</td></tr>
+    <tr><td>午前</td><td>プログラム、スポンサー（社名・ロゴ・リンク）、ビンゴのURLを管理画面に入れる</td><td class="who-dev">開発担当者</td></tr>
+    <tr><td>午後</td><td>管理画面に運営代表者もログインできるか確認する（代行に備える）</td><td class="who-rep">運営代表者</td></tr>
+    <tr><td>午後</td><td>スタッフ全員のスマホで受付画面を開き、ログインとカメラの許可を済ませる。テスト用のQRで1回ずつ練習する</td><td class="who-staff">受付スタッフ</td></tr>
+    <tr><td>午後</td><td>iPhone と Android で通しの動作確認：受付 → 参加者のページ → 相手の番号の入力 → 画面ロックと再読み込み</td><td class="who-dev">開発担当者</td></tr>
+    <tr><td>夕方</td><td>テストで入れたデータを取り消す。参加者一覧のCSVを保存し、<b>印刷する</b>（通信が止まったときの予備）</td><td class="who-rep">運営代表者</td></tr>
+  </table>
+</div>
+
+<div class="day main">
+  <div class="day-h"><b>12月24日（木）</b><span>本番</span></div>
+  <table>
+    <tr><td>午前</td><td>Eventbrite のCSVをもう一度取り込む（前日以降に買った人を入れるため。すでに入っている情報は消えません）</td><td class="who-rep">運営代表者</td></tr>
+    <tr><td>16:30</td><td>会場入り。プロジェクターのPCでスクリーン画面を開き、全画面にする。Wi-Fiを確認する</td><td class="who-rep">運営代表者</td></tr>
+    <tr><td>17:30</td><td>受付スタッフが配置につき、受付画面を開いておく（充電器・モバイルバッテリーも用意）</td><td class="who-staff">受付スタッフ</td></tr>
+    <tr><td>18:00</td><td>開場・受付開始。スクリーンは「ようこそ」と「受付状況」を表示する</td><td class="who-staff">受付スタッフ</td></tr>
+    <tr><td>19:00頃</td><td>受付がほぼ終わったら、管理画面で<b>「締め切り処理」</b>を押す（相手待ちの人どうしが組まれる）</td><td class="who-rep">運営代表者</td></tr>
+    <tr><td>19:30</td><td>ビンゴ。スクリーンをビンゴの画面に切り替える</td><td class="who-rep">運営代表者</td></tr>
+    <tr><td>21:30</td><td>閉会。システムはそのまま動かしておく</td><td>—</td></tr>
+  </table>
+</div>
+
+<div class="day end">
+  <div class="day-h"><b>12月25日（金）</b><span>朝：記録を保存して停止</span></div>
+  <table>
+    <tr><td>午前</td><td>管理画面の「一覧をCSVで保存」で、参加者とチームの記録を保存する</td><td class="who-dev">開発担当者</td></tr>
+    <tr><td>午前</td><td>Render で2つのアプリを<b>削除</b>する（ここで課金が止まる。一時停止のままだとディスクの料金がかかり続ける場合がある）</td><td class="who-dev">開発担当者</td></tr>
+  </table>
+</div>
+
+<div class="two">
+  <div class="callout warn">
+    <b class="t">⚠ 開発担当者が当日遅れたら</b>
+    <ul>
+      <li>前日に準備が終わっているので、運営代表者だけで始められます</li>
+      <li>当日朝のCSV取り込み、締め切り処理、スクリーンの切り替えは、すべて管理画面のボタンで行えます</li>
+      <li>手順は「操作マニュアル」にまとめてあります</li>
+    </ul>
+  </div>
+  <div class="callout ok">
+    <b class="t">✅ 通信が止まったら</b>
+    <ul>
+      <li>参加者の画面は、キャラクターとマイ番号を表示し続けます</li>
+      <li>受付は、印刷した一覧に手で印をつけて続けます</li>
+      <li>通信が戻ったら、管理画面で受付済みにします</li>
+    </ul>
+  </div>
+</div>
+
+
+<footer>作成：2026年11月10日 ／ 料金の出典：Render 料金ページ（render.com/pricing）と、2026年8月の料金改定のまとめ記事。金額は目安です。</footer>
+</body>
+</html>

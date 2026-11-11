@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen | Christmas Party 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { color: var(--ivory); cursor: none; }
+  body.cursor { cursor: default; }
+  body::after { content: ''; position: fixed; inset: 2.2vh 1.6vw; border: 1px solid rgba(226,203,147,.45); outline: 1px solid rgba(226,203,147,.18); outline-offset: .6vh; pointer-events: none; z-index: 2; }
+  .stage { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6vh 7vw; text-align: center; }
+  .stage > section { width: 100%; animation: fadein .9s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .kick { font-family: var(--serif-en); text-transform: uppercase; letter-spacing: .5em; font-size: 1.3vw; color: var(--gold-l); }
+  .ttl { font-family: var(--serif-en); font-style: italic; font-weight: 500; font-size: 8vw; margin: 1vh 0 0; line-height: 1; }
+  .ttl small { display: block; font-style: normal; font-size: 1.8vw; letter-spacing: 1.2em; margin: 2vh 0 0 1.2em; color: var(--gold-l); }
+  .sub { font-family: var(--serif-ja); font-size: 2vw; opacity: .9; margin: 1.5vh 0 0; letter-spacing: .12em; }
+  .rule { max-width: 30vw; margin: 3vh auto; }
+  .rule span { font-size: 1.2vw; }
+  .animals { display: flex; justify-content: center; gap: 1.6vw; margin-top: 4vh; }
+  .animals .m { --size: 9vw; width: var(--size); height: var(--size); border-radius: 50%; border: 1px solid var(--gold); background: #f4ecda; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 .4vw rgba(11,29,23,.9), 0 0 0 calc(.4vw + 1px) rgba(226,203,147,.4); }
+  .animals .m img { width: 100%; height: 100%; object-fit: cover; }
+  .animals .m span { font-family: var(--serif-en); font-style: italic; font-size: 1.1vw; color: var(--gold-l); }
+  .h { font-family: var(--serif-ja); font-size: 3.4vw; font-weight: 700; margin: 1vh 0 4vh; letter-spacing: .12em; }
+  .big2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; width: 100%; }
+  .panel { border: 1px solid rgba(226,203,147,.5); background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.01)); padding: 4vh 2vw; position: relative; }
+  .panel::before { content: ''; position: absolute; inset: .8vh .6vw; border: 1px solid rgba(226,203,147,.18); pointer-events: none; }
+  .panel .lbl { font-family: var(--serif-ja); font-size: 2vw; letter-spacing: .15em; }
+  .panel .lbl small { display: block; font-family: var(--serif-en); text-transform: uppercase; letter-spacing: .4em; font-size: 1.1vw; color: var(--gold-l); }
+  .panel .num { font-family: var(--serif-en); font-size: 10vw; font-weight: 500; line-height: 1.05; margin-top: 1vh; }
+  .panel .num small { font-size: 3.5vw; color: var(--ivory); opacity: .7; }
+  .pbar { height: .9vh; background: rgba(226,203,147,.15); overflow: hidden; margin: 2.5vh auto 0; max-width: 80%; }
+  .pbar i { display: block; height: 100%; background: linear-gradient(90deg, #a9813f, #f3e2b3); transition: width 1.2s ease; }
+  .prog { list-style: none; padding: 0; margin: 0 auto; max-width: 70vw; text-align: left; font-size: 2.4vw; }
+  .prog li { padding: 1.8vh 0; border-bottom: 1px solid rgba(226,203,147,.25); display: flex; gap: 3vw; align-items: baseline; font-family: var(--serif-ja); letter-spacing: .06em; }
+  .prog .tm { font-family: var(--serif-en); color: var(--gold-l); font-weight: 600; min-width: 9vw; }
+  .prog .en { font-family: var(--serif-en); font-style: italic; opacity: .7; font-size: .75em; display: block; letter-spacing: .02em; }
+  .spg { display: flex; flex-wrap: wrap; gap: 2vw; justify-content: center; }
+  .spg .s { background: var(--paper); color: var(--ink); width: 19vw; height: 12vw; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1vw; gap: 1vh; border: 1px solid var(--gold); box-shadow: inset 0 0 0 .4vw var(--paper), inset 0 0 0 calc(.4vw + 1px) rgba(184,149,90,.4); }
+  .spg .s img { max-width: 85%; max-height: 62%; object-fit: contain; }
+  .spg .s b { font-size: 1.3vw; letter-spacing: .06em; }
+  .bingo { position: fixed; inset: 0; z-index: 3; border: 0; width: 100vw; height: 100vh; background: #000; }
+  .msgtxt { font-family: var(--serif-ja); font-size: 5vw; font-weight: 700; line-height: 1.5; white-space: pre-wrap; letter-spacing: .08em; }
+  .foot { position: fixed; bottom: 4vh; left: 0; right: 0; text-align: center; font-family: var(--serif-en); letter-spacing: .4em; text-transform: uppercase; font-size: 1vw; color: var(--gold-l); opacity: .7; z-index: 2; }
+  .help { position: fixed; top: 1vh; right: 1vw; z-index: 5; background: rgba(0,0,0,.6); padding: 1vh 1vw; border-radius: 1vw; font-size: 1vw; text-align: left; }
+</style>
+</head>
+<body>
+<main class="stage" id="stage"></main>
+<div class="foot" id="foot"></div>
+<div class="help hidden" id="help">F: 全画面 / 1〜6: 画面を切り替え（この画面だけ）/ 0: 管理画面の指示に戻す / H: このヘルプ</div>
+<script src="/lib/characters.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/screen.js"></script>
+</body>
+</html>

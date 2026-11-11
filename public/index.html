@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d17">
+<title>Christmas Party 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .brand { margin-top: 34px; }
+  .hello { color: var(--ivory); text-align: center; margin: -8px 0 16px; font-family: var(--serif-ja); letter-spacing: .08em; font-size: .95rem; }
+  .partner-form { display: flex; gap: 8px; margin-top: 6px; }
+  .partner-form input { font-family: var(--serif-en); font-size: 1.9rem; text-align: center; letter-spacing: .3em; font-weight: 600; padding: 8px; }
+  .partner-form .btn { flex: none; }
+  .formed { text-align: center; animation: rise .8s ease; }
+  .formed .seal { width: 84px; height: 84px; margin: 4px auto 10px; border-radius: 50%; display: grid; place-items: center; color: #f6e8c4;
+    background: radial-gradient(circle at 40% 30%, #9b2a3c, var(--wine-d)); border: 2px solid var(--gold); box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px rgba(184,149,90,.5); }
+  .formed .seal svg { width: 44px; height: 44px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .bigbtn { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .bigbtn svg { width: 22px; height: 22px; }
+  .hero { position: relative; margin: -6px -4px 14px; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 40%, #24593f, #0f2a22 75%); border: 1px solid rgba(184,149,90,.6); }
+  .hero img { width: 100%; height: 100%; object-fit: cover; }
+  .hero .ph { color: var(--gold-l); text-align: center; font-family: var(--serif-en); font-style: italic; font-size: 1.6rem; line-height: 1.2; }
+  .hero .ph small { display: block; font-style: normal; font-size: .7rem; letter-spacing: .4em; margin-top: 8px; opacity: .8; }
+</style>
+</head>
+<body>
+<div class="lang"><button id="langBtn" type="button">English</button></div>
+<div class="wrap">
+  <header class="brand">
+    <div class="kicker" id="evSub">The Cavill Hotel · 24.12.2026</div>
+    <h1><span class="gold" id="evName">Christmas Party</span><small>2026</small></h1>
+    <div class="rule"><span>✦</span></div>
+  </header>
+
+  <!-- 未ログイン -->
+  <section id="welcome" class="hidden">
+    <div class="card">
+      <div class="hero"><img src="/img/hero.png" alt="" onerror="this.remove();document.getElementById('heroPh').hidden=false"><div class="ph" id="heroPh" hidden>Merry Christmas<small>FROM AUSTRALIA</small></div></div>
+      <p class="kicker">Welcome</p>
+      <h2 data-t="welcomeTitle"></h2>
+      <p data-t="welcomeBody"></p>
+    </div>
+    <div class="card">
+      <p class="kicker">Sign in again</p>
+      <h2 data-t="relogin"></h2>
+      <p class="muted" data-t="reloginBody"></p>
+      <form id="loginForm">
+        <label data-t="orderNo"></label><input id="lOrder" inputmode="numeric" autocomplete="off">
+        <label data-t="email"></label><input id="lEmail" type="email" autocomplete="email">
+        <button class="btn block" style="margin-top:16px" data-t="loginBtn"></button>
+      </form>
+      <div id="loginMsg"></div>
+    </div>
+  </section>
+
+  <!-- ログイン後 -->
+  <section id="app" class="hidden">
+    <div class="hello" id="hello"></div>
+
+    <div data-tab="home">
+      <div class="card">
+        <p class="kicker">Your Character</p>
+        <h2 data-t="yourChar"></h2>
+        <div id="myChar"></div>
+        <div class="rule"><span>✦</span></div>
+        <div class="mynum" id="myNum"></div>
+      </div>
+      <div class="card" id="teamCard"></div>
+    </div>
+
+    <div data-tab="program" class="hidden">
+      <div class="card"><p class="kicker">Programme</p><h2 data-t="program"></h2><ul class="list" id="progList"></ul></div>
+    </div>
+
+    <div data-tab="sponsors" class="hidden">
+      <div class="card"><p class="kicker">With Gratitude</p><h2 data-t="sponsors"></h2><p class="muted center" data-t="sponsorsThanks"></p><div class="sponsors" id="spList"></div></div>
+    </div>
+
+    <div data-tab="bingo" class="hidden">
+      <div class="card">
+        <p class="kicker">Christmas Bingo</p>
+        <h2 data-t="tBingo"></h2>
+        <p data-t="bingoBody"></p>
+        <div id="bingoBox"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs hidden" id="tabs">
+  <button data-go="home" data-icon="home" class="on"><span data-t="tHome"></span></button>
+  <button data-go="program" data-icon="program"><span data-t="tProgram"></span></button>
+  <button data-go="sponsors" data-icon="sponsors"><span data-t="tSponsors"></span></button>
+  <button data-go="bingo" data-icon="bingo"><span data-t="tBingo"></span></button>
+</nav>
+
+<script src="/js/common.js"></script>
+<script src="/js/participant.js"></script>
+</body>
+</html>

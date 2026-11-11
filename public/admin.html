@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d2b1f">
+<title>管理画面 | Christmas Party 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .nav button { border: 0; border-radius: 999px; padding: 8px 16px; background: rgba(255,255,255,.15); color: #fff; font-weight: 700; cursor: pointer; }
+  .nav button.on { background: var(--gold); color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: #fff; border-radius: 14px; padding: 14px; border: 2px solid var(--line); }
+  .kpi b { display: block; font-size: 2rem; color: var(--red); line-height: 1.1; }
+  .kpi span { font-size: .85rem; color: var(--muted); font-weight: 700; }
+  .bar { height: 14px; background: #eee2cc; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); }
+  .team { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .team .ico { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #f4ecda; border: 3px solid var(--c); box-shadow: 0 0 0 1px var(--gold); }
+  .team .ico img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .team .ico .badge { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); border: 1px solid var(--gold); color: var(--gold-d); display: grid; place-items: center; }
+  .team .ico .badge svg { width: 15px; height: 15px; }
+  .team .mem { font-size: .9rem; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #f2e9d8; margin: 2px 4px 2px 0; font-size: .82rem; }
+  .chip.ok { background: #e3f4e8; color: var(--ok); }
+  .scroll { max-height: 70vh; overflow: auto; }
+  .ed-row { display: grid; gap: 6px; grid-template-columns: 90px 1fr 1fr 40px; margin-bottom: 6px; }
+  .sp-row { display: grid; gap: 6px; grid-template-columns: 1fr 1fr 1fr auto 40px; margin-bottom: 6px; align-items: center; }
+  .sp-row img { height: 36px; max-width: 80px; object-fit: contain; }
+  @media (max-width: 700px) { .ed-row, .sp-row { grid-template-columns: 1fr; } }
+  .scr-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .scr-btns .btn.on { outline: 4px solid var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap wide">
+  <header class="brand"><div class="kicker">Organiser console</div><h1><span class="gold">Administration</span><small>管理画面</small></h1><p id="ev"></p></header>
+
+  <section id="login" class="card hidden" style="max-width:420px;margin:0 auto">
+    <h2>管理者パスワード</h2>
+    <form id="loginForm"><input id="pw" type="password" autocomplete="current-password" required><button class="btn block" style="margin-top:10px">ログイン</button></form>
+    <div id="loginMsg"></div>
+  </section>
+
+  <main id="main" class="hidden">
+    <div class="nav" id="nav">
+      <button data-v="dash" class="on">状況</button>
+      <button data-v="teams">チーム</button>
+      <button data-v="people">参加者</button>
+      <button data-v="screen">スクリーン</button>
+      <button data-v="import">CSV取り込み</button>
+      <button data-v="settings">設定</button>
+      <button data-v="log">記録</button>
+    </div>
+
+    <!-- 状況 -->
+    <section data-view="dash">
+      <div class="card">
+        <h2>受付・チーム結成の状況</h2>
+        <div class="kpis" id="kpis"></div>
+        <div style="margin-top:14px"><b>受付</b><div class="bar"><i id="barIn"></i></div></div>
+        <div style="margin-top:10px"><b>チーム結成（受付済みの人のうち）</b><div class="bar"><i id="barForm"></i></div></div>
+      </div>
+      <div class="card gold">
+        <h2>締め切り処理</h2>
+        <p class="muted">受付がほぼ終わったら押します。相手待ちの人どうしを組ませ、1人だけ余った場合は、どこかの2人組に入れて3人チームにします。締め切った後に受付した人は、相手待ちの人がいればその人と組みます。いなければ、次に来た人を待ちます。何度押しても大丈夫です。</p>
+        <div class="row">
+          <button class="btn" id="closeBtn">締め切り処理をする</button>
+          <button class="btn ghost" id="reopenBtn">締め切りを解除</button>
+          <span id="closedState" class="status"></span>
+        </div>
+      </div>
+      <div class="card green">
+        <h2>予備</h2>
+        <p class="muted">通信が止まったときに備え、参加者・番号・チームの一覧をCSVで保存し、印刷しておけます。</p>
+        <button class="btn green" id="exportBtn">一覧をCSVで保存</button>
+      </div>
+    </section>
+
+    <!-- チーム -->
+    <section data-view="teams" class="hidden">
+      <div class="card">
+        <div class="row">
+          <h2 class="grow">チーム一覧</h2>
+          <select id="teamFilter" style="width:auto">
+            <option value="all">すべて</option>
+            <option value="waiting">相手待ち（1人）</option>
+            <option value="searching">未結成（2人以上）</option>
+            <option value="formed">結成済み</option>
+          </select>
+          <input id="teamQ" placeholder="名前・番号・キャラ" style="width:200px">
+        </div>
+        <p class="muted" id="teamCount"></p>
+        <div class="scroll" id="teamList"></div>
+      </div>
+    </section>
+
+    <!-- 参加者 -->
+    <section data-view="people" class="hidden">
+      <div class="card">
+        <div class="row">
+          <h2 class="grow">参加者</h2>
+          <select id="pplFilter" style="width:auto">
+            <option value="all">すべて</option>
+            <option value="in">受付済み</option>
+            <option value="notin">未受付</option>
+            <option value="flag">要確認（キャンセル・CSVに無い）</option>
+          </select>
+          <input id="pplQ" placeholder="名前・メール・番号" style="width:220px">
+        </div>
+        <div class="scroll"><table><thead><tr><th>名前</th><th>受付</th><th>番号</th><th>キャラクター</th><th>操作</th></tr></thead><tbody id="pplList"></tbody></table></div>
+      </div>
+      <div class="card hidden" id="qrCard">
+        <h2 id="qrName"></h2>
+        <p class="muted">この参加者のログイン用QRです。スマホを変えた人に読み取ってもらいます。</p>
+        <div class="qrbox" id="qrBox"></div>
+        <p class="muted" style="word-break:break-all;font-size:.75rem" id="qrUrl"></p>
+        <button class="btn ghost small" id="qrClose">閉じる</button>
+      </div>
+    </section>
+
+    <!-- スクリーン -->
+    <section data-view="screen" class="hidden">
+      <div class="card">
+        <h2>会場スクリーンの表示</h2>
+        <p class="muted">プロジェクターにつないだPCで <b id="scrUrl"></b> を開いて全画面（F キー）にします。ここで押したボタンの画面に切り替わります。</p>
+        <div class="scr-btns" id="scrBtns">
+          <button class="btn" data-m="welcome">🎄 ようこそ</button>
+          <button class="btn" data-m="stats">📊 受付・結成の状況</button>
+          <button class="btn" data-m="program">📜 プログラム</button>
+          <button class="btn" data-m="sponsors">🎁 スポンサー</button>
+          <button class="btn" data-m="bingo">🎲 ビンゴ</button>
+          <button class="btn" data-m="message">💬 お知らせ</button>
+        </div>
+        <label style="margin-top:14px"><input type="checkbox" id="scrAuto" style="width:auto"> 自動で切り替える（ようこそ→状況→プログラム→スポンサーを15秒ごと）</label>
+        <label>お知らせの文章</label>
+        <div class="row"><input id="scrMsg" class="grow" placeholder="例：まもなく乾杯です！ / Toast in 5 minutes!"><button class="btn small" id="scrMsgBtn">表示する</button></div>
+      </div>
+    </section>
+
+    <!-- 取り込み -->
+    <section data-view="import" class="hidden">
+      <div class="card">
+        <h2>Eventbrite の参加者CSVを取り込む</h2>
+        <ol class="muted">
+          <li>Eventbrite の管理画面 → イベント → 「Reports」→「Attendee summary」（参加者レポート）を開く</li>
+          <li>「Barcode #」の列が入るように設定して CSV で書き出す</li>
+          <li>下で選び、「確認」で中身を見てから「取り込む」を押す</li>
+        </ol>
+        <p class="muted">何度取り込んでも大丈夫です。受付済みの情報は消えません。今回のCSVに無い人は消さずに「要確認」の印を付けます。</p>
+        <input type="file" id="csvFile" accept=".csv,text/csv">
+        <div class="row" style="margin-top:10px"><button class="btn ghost" id="csvPreview">確認</button><button class="btn" id="csvImport" disabled>取り込む</button></div>
+        <div id="csvResult"></div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section data-view="settings" class="hidden">
+      <div class="card">
+        <h2>イベント</h2>
+        <label>イベント名</label><input id="sName">
+        <div class="row"><div class="grow"><label>日付</label><input id="sDate" placeholder="2026-12-24"></div><div class="grow"><label>会場</label><input id="sVenue"></div></div>
+        <label>ビンゴのURL（参加者用）</label><input id="sBingo" placeholder="https://xxxx.onrender.com/">
+        <label>ビンゴのURL（スクリーン用）</label><input id="sBingoScr" placeholder="https://xxxx.onrender.com/screen">
+      </div>
+      <div class="card green">
+        <h2>プログラム</h2>
+        <div id="progEd"></div>
+        <button class="btn ghost small" id="progAdd">＋ 行を追加</button>
+      </div>
+      <div class="card gold">
+        <h2>スポンサー</h2>
+        <p class="muted">ロゴは画像ファイルを選ぶか、画像のURLを入れます。</p>
+        <div id="spEd"></div>
+        <button class="btn ghost small" id="spAdd">＋ スポンサーを追加</button>
+      </div>
+      <button class="btn block" id="saveSettings">設定を保存</button>
+      <div id="settingsMsg"></div>
+    </section>
+
+    <!-- 記録 -->
+    <section data-view="log" class="hidden">
+      <div class="card"><h2>操作の記録（新しい順）</h2><ul class="list" id="logList"></ul></div>
+    </section>
+
+    <p class="center"><button class="btn ghost small" id="logoutBtn" style="color:#fff">ログアウト</button></p>
+  </main>
+</div>
+<script src="/vendor/qrcode.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>
