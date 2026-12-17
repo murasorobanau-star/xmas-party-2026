@@ -28,6 +28,7 @@ if (!process.env.ADMIN_PASSWORD || !process.env.STAFF_PASSWORD) {
 
 // ---------- 状態と保存 ----------
 let S = core.emptyState();
+const DEFAULT_SETTINGS = core.emptyState().settings;
 try {
   const saved = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   const base = core.emptyState();
@@ -108,8 +109,9 @@ function publicView() {
     eventName: st.eventName,
     venue: st.venue,
     date: st.date,
-    bingoUrl: st.bingoUrl,
-    bingoScreenUrl: st.bingoScreenUrl,
+    // 空のときは、作成済みのビンゴのURLを使う
+    bingoUrl: st.bingoUrl || DEFAULT_SETTINGS.bingoUrl,
+    bingoScreenUrl: st.bingoScreenUrl || DEFAULT_SETTINGS.bingoScreenUrl,
     program: st.program,
     sponsors: st.sponsors,
     stats: core.stats(S),
