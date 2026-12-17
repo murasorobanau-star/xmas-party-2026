@@ -44,6 +44,7 @@
     renderTeams();
     renderPeople();
     renderScreen();
+    renderTest();
     if (!settingsDirty) renderSettings();
     $('#logList').innerHTML = D.log.map((l) => `<li><span class="muted">${new Date(l.at).toLocaleTimeString('ja-JP')}</span>　${esc(l.text)}</li>`).join('') || '<li class="muted">まだありません</li>';
   }
@@ -138,6 +139,18 @@
   $('#qrClose').onclick = () => $('#qrCard').classList.add('hidden');
   ['#teamFilter', '#teamQ'].forEach((s) => ($(s).oninput = renderTeams));
   ['#pplFilter', '#pplQ'].forEach((s) => ($(s).oninput = renderPeople));
+
+  // ---------- テスト用の参加者 ----------
+  function renderTest() {
+    const list = D.attendees.filter((a) => a.source === 'test').sort((a, b) => a.barcode.localeCompare(b.barcode));
+    $('#testList').innerHTML = list.length
+      ? list.map((a) => `<div class="ticket"><div class="hd">TEST TICKET</div><div class="qrbox">${qrSVG(a.barcode)}</div>
+          <b>${esc(a.name)}</b><small>${esc(a.orderNo)} / ${esc(a.email)}</small>
+          <small>${a.checkedInAt ? `受付済み・#${esc(a.number)}${a.character ? '・' + esc(a.character.ja) : ''}` : '未受付'}</small></div>`).join('')
+      : '<p class="muted">まだありません。上のボタンで作れます。</p>';
+  }
+  $('#testAdd').onclick = () => post('/api/admin/test-guests', { action: 'add', count: 10 });
+  $('#testClear').onclick = () => confirm('テスト用の参加者をすべて消しますか？受付済みのテスト用の人も、チームから外れて消えます。') && post('/api/admin/test-guests', { action: 'clear' });
 
   // ---------- スクリーン ----------
   function renderScreen() {

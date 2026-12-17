@@ -30,6 +30,13 @@
   .sp-row { display: grid; gap: 6px; grid-template-columns: 1fr 1fr 1fr auto 40px; margin-bottom: 6px; align-items: center; }
   .sp-row img { height: 36px; max-width: 80px; object-fit: contain; }
   @media (max-width: 700px) { .ed-row, .sp-row { grid-template-columns: 1fr; } }
+  .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .ticket { border: 1px solid var(--line); background: #fff; text-align: center; padding: 0 0 10px; }
+  .ticket .hd { background: #7d1a2a; color: #fff; font-size: .8rem; padding: 6px; letter-spacing: .05em; }
+  .ticket .qrbox { margin: 8px auto 4px; }
+  .ticket .qrbox svg { width: 150px; height: 150px; }
+  .ticket b { display: block; }
+  .ticket small { display: block; color: var(--muted); font-size: .75rem; }
   .scr-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .scr-btns .btn.on { outline: 4px solid var(--gold); }
 </style>
@@ -53,6 +60,7 @@
       <button data-v="import">CSV取り込み</button>
       <button data-v="settings">設定</button>
       <button data-v="log">記録</button>
+      <button data-v="test">テスト</button>
     </div>
 
     <!-- 状況 -->
@@ -178,6 +186,23 @@
       </div>
       <button class="btn block" id="saveSettings">設定を保存</button>
       <div id="settingsMsg"></div>
+    </section>
+
+    <!-- テスト -->
+    <section data-view="test" class="hidden">
+      <div class="card gold">
+        <h2>テスト用の参加者</h2>
+        <p class="muted">本番前の練習用です。ボタンを押すと、架空の参加者（Test Guest）とチケットのQRができます。受付画面の「カメラを起動」で、下のQRをスマホで読み取ると受付できます。参加者画面には、注文番号とメール（例：TEST001 / test001@example.com）でも入れます。</p>
+        <div class="row">
+          <button class="btn" id="testAdd">テスト用の参加者を10人作る</button>
+          <button class="btn ghost" id="testClear">テスト用の参加者をすべて消す</button>
+        </div>
+        <p class="muted" style="margin-top:8px"><b>本番の前に、必ず「すべて消す」を押してください。</b>受付・チームの集計からも消えます。</p>
+      </div>
+      <div class="card">
+        <h2>テスト用チケット</h2>
+        <div class="tickets" id="testList"></div>
+      </div>
     </section>
 
     <!-- 記録 -->

@@ -139,3 +139,22 @@ test('キャラクター: 150通りが全部ちがう名前', () => {
   assert.strictEqual(names.size, BASE);
   assert.notStrictEqual(character(0).ja, character(BASE).ja);
 });
+
+test('テスト用の参加者を作って受付し、消すとチームと集計から消える', () => {
+  const core = require('../lib/core');
+  const S = core.emptyState();
+  core.importRecords(S, [{ barcode: '7700000000001', firstName: 'Real', lastName: 'One', email: 'r@x.com', orderNo: '1' }], 1e12);
+  assert.equal(core.addTestGuests(S, 3, 1e12).added, 3);
+  assert.equal(core.addTestGuests(S, 2, 1e12).added, 2); // 番号が重ならない
+  const t1 = core.lookupCode(S, 'TEST-001');
+  assert.equal(t1.length, 1);
+  const real = Object.values(S.attendees).find((a) => a.source === 'csv');
+  core.checkIn(S, real.id, { now: 1e12 });
+  core.checkIn(S, t1[0].id, { now: 1e12 + 10 * 60e3 });
+  assert.equal(core.stats(S).checkedIn, 2);
+  assert.equal(core.clearTestGuests(S, 1e12).removed, 5);
+  assert.equal(Object.keys(S.attendees).length, 1);
+  assert.equal(core.stats(S).checkedIn, 1);
+  const team = S.teams[real.teamId];
+  assert.deepEqual(team.members, [real.id]); // 本物の参加者はチームに残る
+});

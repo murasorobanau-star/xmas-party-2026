@@ -336,6 +336,14 @@ on('POST', '/api/admin/reopen', 'admin', (req, res) => {
   json(res, 200, { ok: true });
 });
 
+// テスト用の参加者を作る・消す（受付のカメラなどを本番前に試すため）
+on('POST', '/api/admin/test-guests', 'admin', async (req, res) => {
+  const b = await readJSON(req);
+  const r = b.action === 'clear' ? core.clearTestGuests(S) : core.addTestGuests(S, b.count);
+  changed();
+  json(res, 200, r);
+});
+
 on('POST', '/api/admin/undo-checkin', 'admin', async (req, res) => {
   const { attendeeId } = await readJSON(req);
   const r = core.undoCheckIn(S, attendeeId);
