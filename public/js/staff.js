@@ -115,7 +115,11 @@
     $('#scanHint').textContent = '照合中…';
     try {
       const { results } = await api('/api/staff/lookup', { method: 'POST', headers: H(), body: { code } });
+      // 同じ注文の複数枚（注文CSVで取り込んだとき）は、まだ受付していない人から順に受付する
+      const sameOrder = results.length > 1 && results.every((a) => a.orderNo && a.orderNo === results[0].orderNo && !a.cancelled);
+      const next = sameOrder ? results.find((a) => !a.checkedInAt) || results[0] : null;
       if (results.length === 1 && !results[0].cancelled) await checkin(results[0].id);
+      else if (next) await checkin(next.id);
       else showCandidates(results, `一致するチケットがありません（${code}）。名前で検索してください`);
     } catch (e) {
       handleErr(e);

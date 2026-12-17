@@ -158,3 +158,24 @@ test('テスト用の参加者を作って受付し、消すとチームと集�
   const team = S.teams[real.teamId];
   assert.deepEqual(team.members, [real.id]); // 本物の参加者はチームに残る
 });
+
+test('Eventbrite の注文CSV：枚数で分け、合計行を飛ばし、取り込み直しても増えない', () => {
+  const csv = [
+    'Order ID,Buyer first name,Buyer last name,Buyer email,Ticket quantity,Add-ons quantity,Payment status',
+    '16001793903,Cheng,Chu,c@x.com,1,0,Eventbrite Completed',
+    '16077093533,晶太,増田,m@x.com,3,0,Eventbrite Completed',
+    '16100000000,Ref,Und,r@x.com,1,0,Refunded',
+    'TOTALS,,,,5,0,',
+  ].join('\n');
+  const r = readAttendees(csv);
+  assert.equal(r.records.length, 5);
+  assert.equal(r.records[2].lastName, '増田（同伴 2/3）');
+  assert.equal(r.records[4].cancelled, true);
+  const S = core.emptyState();
+  core.importRecords(S, r.records, 1e12);
+  core.importRecords(S, readAttendees(csv).records, 1e12);
+  assert.equal(Object.keys(S.attendees).length, 5);
+  // チケットのQR（注文番号から始まる数字）で、その注文の人が出る
+  assert.equal(core.lookupCode(S, '160770935331234567890001').length, 3);
+  assert.equal(core.lookupCode(S, '16077093533').length, 3);
+});
