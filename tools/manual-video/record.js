@@ -83,6 +83,7 @@ async function checkin(i) {
 }
 async function seedSettings() {
   await adm('/api/admin/settings', {
+    joinUrl: SITE + '/', // 共通QRに本番と同じURLを出す
     program: [
       { time: '18:00', ja: '開場・受付', en: 'Doors open' },
       { time: '18:30', ja: '開会のあいさつ・乾杯', en: 'Welcome & toast' },
@@ -439,15 +440,16 @@ const scenarios = {
       await S('cap', '3', '受付するとすぐ出る', '受付をすると、名前とID番号がすぐに増えます。人数が多いときは、自動で流れます。');
       for (const a of people.slice(0, 6)) { await loginId(a.number); await sleep(500); }
       await S('cap', '4', 'ログインすると消える', '参加者がID番号でログインすると、その人は一覧から自動で消えます。残っている人だけが表示されるので、自分の名前を見つけやすくなります。');
-      await S('cap', '5', '管理画面から切り替える', '映す内容は、管理画面のスクリーンのボタンで切り替えます。これは受付と結成の状況です。');
       await adm('/api/admin/screen', { mode: 'stats' });
-      await sleep(3000);
+      await sleep(1200);
+      await S('cap', '5', '管理画面から切り替える', '映す内容は、管理画面のスクリーンのボタンで切り替えます。これは受付と結成の状況です。');
+      await adm('/api/admin/screen', { mode: 'program' });
+      await sleep(1200);
       await S('cap', '6', 'プログラムとスポンサー', '当日のプログラムや、スポンサーの紹介も映せます。');
-      await adm('/api/admin/screen', { mode: 'program' }); await sleep(3000);
       await adm('/api/admin/screen', { mode: 'sponsors' }); await sleep(3000);
-      await S('cap', '7', 'お知らせ', '管理画面で入力した文章を、大きく映せます。');
       await adm('/api/admin/screen', { mode: 'message', message: 'まもなく乾杯です！\nToast in 5 minutes!' });
-      await sleep(3000);
+      await sleep(1200);
+      await S('cap', '7', 'お知らせ', '管理画面で入力した文章を、大きく映せます。');
       await S('cap', '8', '手元のキーで切り替える', '管理画面が使えないときは、スクリーンのパソコンで数字キーを押して切り替えられます。7 が受付案内、5 がビンゴ、0 で管理画面の指示に戻ります。');
       await S('key', '7'); await sleep(2500);
       await S('key', '3'); await sleep(2000);
