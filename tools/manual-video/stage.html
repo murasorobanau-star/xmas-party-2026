@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>manual stage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+  :root { --gold: #b8955a; --gold-l: #e2cb93; --ivory: #f6efe0; --green: #0d2b1f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: clip; }
+  body { background: radial-gradient(1200px 700px at 30% 20%, #17402f, #0b1d17 70%); color: var(--ivory); font-family: 'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif; position: relative; }
+  body::after { content: ''; position: absolute; inset: 10px; border: 1px solid rgba(226,203,147,.35); pointer-events: none; }
+  #frameBox { position: absolute; overflow: clip; background: #0d2b1f; }
+  #frame { border: 0; transform-origin: 0 0; background: #0d2b1f; display: block; }
+  .kick { font-family: 'Cormorant Garamond', serif; text-transform: uppercase; letter-spacing: .35em; color: var(--gold-l); font-size: 17px; }
+  #step { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold-l); line-height: 1; }
+  #ttl { font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif; font-weight: 700; letter-spacing: .06em; line-height: 1.35; margin: 0; }
+  #txt { line-height: 1.75; margin: 0; color: #efe6d2; }
+  #cap { position: absolute; transition: opacity .35s ease; }
+  #cap.out { opacity: 0; }
+
+  /* スマホ用の構図：左にスマホ、右に説明 */
+  body.phone #frameBox { left: 96px; top: 30px; width: 332px; height: 660px; border-radius: 34px; box-shadow: 0 0 0 9px #05110d, 0 0 0 10px var(--gold), 0 24px 60px rgba(0,0,0,.55); }
+  body.phone #cap { left: 520px; top: 150px; width: 680px; }
+  body.phone #head { position: absolute; left: 520px; top: 56px; }
+  body.phone #step { font-size: 64px; margin-bottom: 6px; }
+  body.phone #ttl { font-size: 42px; margin-bottom: 22px; }
+  body.phone #txt { font-size: 25px; }
+
+  /* PC用の構図：上に画面、下に説明 */
+  body.wide #frameBox { left: 176px; top: 24px; width: 928px; height: 522px; box-shadow: 0 0 0 1px var(--gold), 0 18px 50px rgba(0,0,0,.55); }
+  body.wide #head { position: absolute; left: 34px; top: 30px; width: 110px; }
+  body.wide #head .kick { font-size: 12px; letter-spacing: .2em; line-height: 1.6; }
+  body.wide #cap { left: 100px; top: 560px; width: 1090px; display: grid; grid-template-columns: 76px 1fr; gap: 4px 22px; align-items: start; }
+  body.wide #step { font-size: 50px; grid-row: span 2; text-align: right; padding-top: 2px; }
+  body.wide #ttl { font-size: 29px; }
+  body.wide #txt { font-size: 22px; line-height: 1.55; }
+
+  #dot { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(226,203,147,.45); border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5); left: 640px; top: 760px; transition: left .5s cubic-bezier(.4,0,.2,1), top .5s cubic-bezier(.4,0,.2,1), transform .15s; z-index: 20; pointer-events: none; }
+  #dot.down { transform: scale(.7); background: rgba(255,255,255,.75); }
+  #ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid var(--gold-l); opacity: 0; z-index: 19; pointer-events: none; }
+  #ring.go { animation: ring .6s ease-out; }
+  @keyframes ring { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(2.6); } }
+  #toast { position: absolute; z-index: 30; background: #fffaf0; color: #1d1a16; border-radius: 12px; padding: 18px 22px; font-size: 17px; line-height: 1.6; width: 290px; box-shadow: 0 16px 40px rgba(0,0,0,.5); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  #toast b { display: block; text-align: right; color: #1c6a4a; margin-top: 10px; }
+  #cover { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; text-align: center; background: radial-gradient(1200px 700px at 50% 30%, #17402f, #0b1d17 70%); transition: opacity .6s; }
+  #cover.out { opacity: 0; pointer-events: none; }
+  #cover .kick { font-size: 22px; }
+  #cover h1 { font-family: 'Shippori Mincho', serif; font-size: 68px; margin: 18px 0 10px; letter-spacing: .1em; }
+  #cover p { font-size: 24px; color: var(--gold-l); margin: 0; }
+</style>
+</head>
+<body>
+<div id="head"><div class="kick" id="headKick"></div></div>
+<div id="frameBox"><iframe id="frame" allow="camera; fullscreen"></iframe></div>
+<div id="cap" class="out"><div id="step"></div><h2 id="ttl"></h2><p id="txt"></p></div>
+<div id="dot"></div><div id="ring"></div>
+<div id="toast"></div>
+<div id="cover"><div><div class="kick">Christmas Party 2026 · How to use</div><h1 id="cvTitle"></h1><p id="cvSub"></p></div></div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const layout = q.get('layout') || 'phone';
+  document.body.classList.add(layout);
+  const frame = document.getElementById('frame');
+  const box = document.getElementById('frameBox');
+  // アプリ側の画面の大きさ（論理サイズ）と、動画の中での縮尺
+  const LW = layout === 'phone' ? 390 : 1280;
+  const LH = layout === 'phone' ? 776 : 720;
+  const scale = box.clientWidth / LW;
+  frame.style.width = LW + 'px';
+  frame.style.height = LH + 'px';
+  frame.style.transform = `scale(${scale})`;
+  document.getElementById('headKick').innerHTML = (q.get('kick') || '').replace(/\|/g, '<br>');
+  document.getElementById('cvTitle').textContent = q.get('title') || '';
+  document.getElementById('cvSub').textContent = q.get('sub') || '';
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const doc = () => frame.contentDocument;
+  const win = () => frame.contentWindow;
+  const dot = document.getElementById('dot');
+  const ring = document.getElementById('ring');
+  const toastEl = document.getElementById('toast');
+
+  function toast(text) {
+    const fr = box.getBoundingClientRect();
+    toastEl.innerHTML = '';
+    toastEl.append(document.createTextNode(text));
+    const ok = document.createElement('b'); ok.textContent = 'OK'; toastEl.append(ok);
+    toastEl.style.left = fr.left + fr.width / 2 - 145 + 'px';
+    toastEl.style.top = fr.top + fr.height / 2 - 70 + 'px';
+    toastEl.classList.add('on');
+    setTimeout(() => toastEl.classList.remove('on'), 2600);
+  }
+  function hook() {
+    try {
+      const w = win();
+      w.confirm = (m) => { toast(m); return true; };
+      w.alert = (m) => { toast(m); };
+      if (camCode && w.navigator.mediaDevices) w.navigator.mediaDevices.getUserMedia = async () => ticketStream(w);
+    } catch (e) {}
+  }
+  frame.addEventListener('load', hook);
+
+  // 受付のカメラの代わりに映す、にせのチケット。数秒後に下からQRが入ってくる
+  let camCode = '';
+  function ticketStream(w) {
+    const cv = document.createElement('canvas');
+    cv.width = 480; cv.height = 640;
+    const c = cv.getContext('2d');
+    const qr = w.qrcode(0, 'M'); qr.addData(camCode); qr.make();
+    const n = qr.getModuleCount();
+    const cell = Math.floor(230 / n);
+    const t0 = performance.now();
+    const timer = setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      const g = c.createLinearGradient(0, 0, 480, 640);
+      g.addColorStop(0, '#6d6156'); g.addColorStop(1, '#40372f');
+      c.fillStyle = g; c.fillRect(0, 0, 480, 640);
+      const k = Math.min(1, Math.max(0, (t - 2.2) / 0.9));
+      const e = 1 - Math.pow(1 - k, 3);
+      const y = 660 - e * 560;
+      // 近づけてからピントが合うまでは、ぼかしておく（すぐに読み取られて見えなくなるのを防ぐ）
+      c.filter = t < 4.6 ? 'blur(7px)' : 'none';
+      c.fillStyle = '#fbfaf6'; c.fillRect(80, y, 320, 430);
+      c.fillStyle = '#b3261e'; c.fillRect(80, y, 320, 54);
+      c.fillStyle = '#fff'; c.font = 'bold 20px sans-serif'; c.fillText('Christmas Party 2026', 100, y + 34);
+      const s = cell * n, ox = 240 - s / 2, oy = y + 84;
+      c.fillStyle = '#111';
+      for (let r = 0; r < n; r++) for (let q2 = 0; q2 < n; q2++) if (qr.isDark(r, q2)) c.fillRect(ox + q2 * cell, oy + r * cell, cell, cell);
+      c.fillStyle = '#555'; c.font = '17px sans-serif';
+      c.fillText('General Admission · 1 ticket', 108, oy + s + 40);
+      c.fillText('24 Dec 2026  18:00', 108, oy + s + 66);
+      c.filter = 'none';
+    }, 66);
+    const stream = cv.captureStream(15);
+    stream.getTracks().forEach((tr) => { const stop = tr.stop.bind(tr); tr.stop = () => { clearInterval(timer); stop(); }; });
+    return stream;
+  }
+
+  function find(sel, text, nth) {
+    let list = [...doc().querySelectorAll(sel)];
+    if (text) list = list.filter((e) => e.textContent.includes(text));
+    list = list.filter((e) => e.getClientRects().length);
+    return list[nth || 0];
+  }
+  async function waitFor(sel, text, timeout) {
+    const t0 = Date.now();
+    for (;;) {
+      let el = null;
+      try { el = find(sel, text); } catch (e) {}
+      if (el) return el;
+      if (Date.now() - t0 > (timeout || 15000)) throw new Error('not found: ' + sel + ' ' + (text || ''));
+      await sleep(100);
+    }
+  }
+  async function point(el) {
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    await sleep(550);
+    const r = el.getBoundingClientRect();
+    const fr = box.getBoundingClientRect();
+    const x = fr.left + (r.left + r.width / 2) * scale;
+    const y = fr.top + (r.top + Math.min(r.height / 2, 300)) * scale;
+    dot.style.left = x + 'px'; dot.style.top = y + 'px';
+    await sleep(650);
+    return { x, y };
+  }
+  async function press(p) {
+    dot.classList.add('down');
+    ring.style.left = p.x + 'px'; ring.style.top = p.y + 'px';
+    ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+    await sleep(160);
+    dot.classList.remove('down');
+  }
+
+  const S = {
+    sleep,
+    async go(url) {
+      await new Promise((res) => { frame.addEventListener('load', res, { once: true }); frame.src = url; });
+      hook();
+      await sleep(900);
+    },
+    async reload() {
+      await new Promise((res) => { frame.addEventListener('load', res, { once: true }); win().location.reload(); });
+      hook();
+      await sleep(900);
+    },
+    cover(on) { document.getElementById('cover').classList.toggle('out', !on); return sleep(700); },
+    // ---- 読み上げ音声（スピーカーには出さず、録画にだけ入れる）----
+    async audioInit() {
+      S._ac = new AudioContext();
+      await S._ac.resume();
+      S._dest = S._ac.createMediaStreamDestination();
+      // 無音でも音声トラックが途切れないよう、音量ゼロの音を流し続ける
+      const osc = S._ac.createOscillator(); const g = S._ac.createGain(); g.gain.value = 0;
+      osc.connect(g); g.connect(S._dest); osc.start();
+      return S._ac.state;
+    },
+    async say(url) {
+      const buf = await S._ac.decodeAudioData(await (await fetch(url)).arrayBuffer());
+      const src = S._ac.createBufferSource();
+      src.buffer = buf; src.connect(S._dest); src.start();
+      await new Promise((r) => { src.onended = r; });
+    },
+    async cap(step, title, text, audio) {
+      const c = document.getElementById('cap');
+      c.classList.add('out');
+      await sleep(350);
+      document.getElementById('step').textContent = step;
+      document.getElementById('ttl').textContent = title;
+      document.getElementById('txt').textContent = text;
+      c.classList.remove('out');
+      // 読み上げが終わるまで待つ（音声が無いときは、読む時間をとる）
+      if (audio && S._ac) { await sleep(250); await S.say(audio); await sleep(700); }
+      else await sleep(1300 + (title.length + text.length) * 95);
+    },
+    async tap(sel, text, nth) {
+      await waitFor(sel, text);
+      const el = find(sel, text, nth);
+      const p = await point(el);
+      await press(p);
+      el.click();
+      await sleep(900);
+    },
+    async click(sel) { (await waitFor(sel)).click(); },
+    async type(sel, value) {
+      const el = await waitFor(sel);
+      const p = await point(el);
+      await press(p);
+      el.focus();
+      const set = Object.getOwnPropertyDescriptor(win().HTMLInputElement.prototype, 'value').set;
+      let v = '';
+      for (const ch of value) {
+        v += ch; set.call(el, v);
+        el.dispatchEvent(new (win().Event)('input', { bubbles: true }));
+        await sleep(75);
+      }
+      el.dispatchEvent(new (win().Event)('change', { bubbles: true }));
+      await sleep(400);
+    },
+    async select(sel, value) {
+      const el = await waitFor(sel);
+      const p = await point(el);
+      await press(p);
+      el.value = value;
+      el.dispatchEvent(new (win().Event)('change', { bubbles: true }));
+      await sleep(900);
+    },
+    async file(sel, name, content) {
+      const el = await waitFor(sel);
+      const p = await point(el);
+      await press(p);
+      const w = win();
+      const dt = new w.DataTransfer();
+      dt.items.add(new w.File([content], name, { type: 'text/csv' }));
+      el.files = dt.files;
+      el.dispatchEvent(new w.Event('change', { bubbles: true }));
+      await sleep(900);
+    },
+    async show(sel, text) {
+      const el = await waitFor(sel, text);
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      await sleep(900);
+    },
+    async top() { win().scrollTo({ top: 0, behavior: 'smooth' }); await sleep(800); },
+    async wait(sel, text, timeout) { await waitFor(sel, text, timeout); await sleep(300); },
+    async key(k) {
+      doc().dispatchEvent(new (win().KeyboardEvent)('keydown', { key: k, bubbles: true }));
+      await sleep(400);
+    },
+    fakeCam(code) { camCode = code; },
+    hideDot() { dot.style.top = '760px'; return sleep(300); },
+    js(code) { return win().eval(code); },
+    text(sel) { const e = find(sel); return e ? e.textContent : null; },
+
+    // ---- 録画（このタブを Chrome 自身に録らせる）----
+    async capStart() {
+      S._stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false, preferCurrentTab: true });
+      return innerWidth + 'x' + innerHeight;
+    },
+    async recStart() {
+      let stream = S._stream;
+      let list = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+      if (S._dest) {
+        stream = new MediaStream([...S._stream.getVideoTracks(), ...S._dest.stream.getAudioTracks()]);
+        list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.640028,opus', 'video/webm;codecs=vp9,opus'];
+      }
+      const mime = list.find((m) => MediaRecorder.isTypeSupported(m));
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.start(1000);
+      S._rec = { rec, chunks, stream };
+      const st = stream.getVideoTracks()[0].getSettings();
+      return mime + ' ' + st.width + 'x' + st.height;
+    },
+    async recStop(name) {
+      const { rec, chunks, stream } = S._rec;
+      await new Promise((r) => { rec.onstop = r; rec.stop(); });
+      stream.getTracks().forEach((t) => t.stop());
+      S._stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(chunks, { type: rec.mimeType });
+      const r = await fetch('/__save?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+      return blob.size + ' ' + r.status;
+    },
+  };
+  window.S = S;
+})();
+</script>
+</body>
+</html>
