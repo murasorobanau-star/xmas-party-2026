@@ -50,13 +50,7 @@
 
   <!-- 未ログイン -->
   <section id="welcome" class="hidden">
-    <div class="card">
-      <div class="hero"><img src="/img/hero.png" alt="" onerror="this.remove();document.getElementById('heroPh').hidden=false"><div class="ph" id="heroPh" hidden>Merry Christmas<small>FROM AUSTRALIA</small></div></div>
-      <p class="kicker">Welcome</p>
-      <h2 data-t="welcomeTitle"></h2>
-      <p data-t="welcomeBody"></p>
-    </div>
-    <div class="card">
+    <div class="card idcard">
       <p class="kicker">Your ID Number</p>
       <h2 data-t="idTitle"></h2>
       <p class="muted" data-t="idBody"></p>
@@ -65,6 +59,12 @@
         <button class="btn green" data-t="loginBtn"></button>
       </form>
       <div id="idMsg"></div>
+    </div>
+    <div class="card">
+      <div class="hero"><img src="/img/hero.png" alt="" onerror="this.remove();document.getElementById('heroPh').hidden=false"><div class="ph" id="heroPh" hidden>Merry Christmas<small>FROM AUSTRALIA</small></div></div>
+      <p class="kicker">Welcome</p>
+      <h2 data-t="welcomeTitle"></h2>
+      <p data-t="welcomeBody"></p>
     </div>
     <div class="card">
       <p class="kicker">Sign in again</p>

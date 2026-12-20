@@ -178,3 +178,9 @@ th { background: #f3ead8; position: sticky; top: 0; font-weight: 700; letter-spa
   .brand h1 { font-size: 2.2rem; }
   .mynum { font-size: 2.8rem; }
 }
+
+/* ID 入力：ログイン前の画面でいちばん上に大きく出す */
+.idcard { padding-top: 22px; }
+.idcard .partner-form { flex-direction: column; align-items: stretch; gap: 12px; }
+.idcard #idNum { font-size: 3rem; height: auto; padding: 14px 10px; letter-spacing: .3em; text-align: center; width: 100%; }
+.idcard .partner-form .btn { width: 100%; padding: 16px; font-size: 1.1rem; }

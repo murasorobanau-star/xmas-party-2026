@@ -26,8 +26,8 @@
     if (m === 'checkin' && shown.startsWith('checkin|') && key === shown && !force) return updateArrivals();
     if (key === shown && !force) return;
     shown = key;
-    const strip = m === 'checkin' && (pub.sponsors || []).length > 0;
-    $('#foot').textContent = m === 'bingo' || strip ? '' : `${pub.venue}  ·  ${pub.date.split('-').reverse().join('.')}`;
+    const strip = false; // 受付案内の下のスポンサーの帯は出さない（スポンサーは「スポンサー」の画面で映す）
+    $('#foot').textContent = m === 'bingo' || m === 'checkin' || strip ? '' : `${pub.venue}  ·  ${pub.date.split('-').reverse().join('.')}`;
     $('#spstrip').classList.toggle('hidden', !strip);
     if (strip) {
       $('#spstrip').innerHTML = '<span class="lbl">Sponsored by</span>' + pub.sponsors.slice(0, 8).map((s) => `<div class="s">${s.logo ? `<img src="${esc(s.logo)}" alt="${esc(s.name)}">` : esc(s.name)}</div>`).join('');
