@@ -158,11 +158,27 @@
   // ---------- スクリーン ----------
   function renderScreen() {
     $('#scrUrl').textContent = location.origin + '/screen';
+    const join = joinUrl();
+    if ($('#joinUrlText').textContent !== join) { $('#joinUrlText').textContent = join; $('#joinQR').innerHTML = qrSVG(join); }
     $$('#scrBtns .btn').forEach((b) => b.classList.toggle('on', b.dataset.m === D.screen.mode));
     $('#scrAuto').checked = !!D.screen.auto;
     if (document.activeElement !== $('#scrMsg')) $('#scrMsg').value = D.screen.message || '';
   }
   $$('#scrBtns .btn').forEach((b) => (b.onclick = () => post('/api/admin/screen', { mode: b.dataset.m, auto: false })));
+  function joinUrl() { return (D.settings.joinUrl || '').trim() || location.origin + '/'; }
+  // 掲示用の共通QRを、A4 1枚に大きく印刷する
+  $('#joinPrint').onclick = () => {
+    const u = joinUrl();
+    const w = window.open('', '_blank');
+    if (!w) return alert('ポップアップが止められました。ブラウザの設定で許可してください');
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>参加者用QR</title>
+      <style>body{font-family:sans-serif;text-align:center;margin:40px}h1{font-size:34px;margin:0 0 6px}p{font-size:20px;margin:4px 0}.q svg{width:420px;height:420px;margin:24px auto;display:block}ol{display:inline-block;text-align:left;font-size:22px;line-height:1.8}small{color:#555}</style>
+      <h1>${esc(D.settings.eventName || 'Christmas Party 2026')}</h1><p>参加者のページ / Guest page</p>
+      <div class="q">${qrSVG(u, 10)}</div>
+      <ol><li>QRコードを読み取る <small>Scan the QR code</small></li><li>スクリーンの、自分の名前の横のID番号を入力 <small>Enter the ID number next to your name on the screen</small></li></ol>
+      <p><small>${esc(u)}</small></p><script>setTimeout(()=>print(),300)<\/script>`);
+    w.document.close();
+  };
   $('#scrAuto').onchange = (e) => post('/api/admin/screen', { auto: e.target.checked });
   $('#scrMsgBtn').onclick = () => post('/api/admin/screen', { mode: 'message', message: $('#scrMsg').value, auto: false });
 
