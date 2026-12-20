@@ -105,6 +105,7 @@
     home: P('<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.2-4.2 4.2-6.3 7.5-6.3s6.3 2.1 7.5 6.3"/>'),
     program: P('<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/>'),
     sponsors: P('<path d="M12 3.5 14 8l5 .6-3.7 3.4 1 5L12 14.6 7.7 17l1-5L5 8.6 10 8z"/><path d="M8 21h8"/>'),
+    games: P('<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.3" r=".9"/><circle cx="17.8" cy="13.7" r=".9"/>'),
     bingo: P('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/><circle cx="12" cy="12" r="1.3"/>'),
   };
   const icon = (k) => ICONS[k] || '';

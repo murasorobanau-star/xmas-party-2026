@@ -7,9 +7,14 @@
   const T = {
     ja: {
       welcomeTitle: 'ようこそ！',
-      welcomeBody: '受付でチケットのQRコードを見せてください。スタッフのスマホに出るQRを読み取ると、あなた専用のページが開きます。',
+      welcomeBody: '受付でチケットのQRコードを見せてください。受付が済むと、会場のスクリーンにあなたの名前とID番号が表示されます。',
+      idTitle: 'ID番号を入力してください',
+      idBody: '受付で伝えられた番号（スクリーンの、あなたの名前の横の番号）を入れて「入る」を押してください。',
+      idLabel: 'ID番号',
+      eIdNotFound: 'そのID番号は見つかりません。スクリーンでご自分の名前と番号をもう一度確かめてください。',
+      eIdUsed: 'このID番号はすでにログインに使われています。下の「注文番号とメールアドレス」で入り直すか、受付スタッフに声をかけてください。',
       relogin: 'もう受付は済んでいますか？',
-      reloginBody: 'スマホを変えた、ページが消えてしまった場合は、Eventbriteの注文番号とメールアドレスで入り直せます。',
+      reloginBody: 'スマホを変えた、ページが消えてしまった場合は、Eventbriteの注文番号とメールアドレスで入り直せます（同行の方は、購入した方の注文番号とメールアドレスで入れます）。',
       orderNo: '注文番号（Order #）',
       email: 'メールアドレス',
       loginBtn: '入る',
@@ -18,11 +23,13 @@
       program: 'プログラム',
       sponsors: 'スポンサー',
       sponsorsThanks: 'ご協賛ありがとうございます！',
-      bingoBody: 'ビンゴは専用のページで遊びます。ボタンを押して参加してください。',
-      bingoOpen: 'ビンゴに参加する',
-      bingoSoon: 'ビンゴのページは準備中です。始まる前にお知らせします。',
-      tHome: 'マイページ', tProgram: 'プログラム', tSponsors: 'スポンサー', tBingo: 'ビンゴ',
-      hello: (n) => `${n} 様　Merry Christmas`,
+      gamesTitle: 'ゲーム',
+      gamesBody: '遊びたいゲームを選んでください。上から順に行います。',
+      gamesOpen: '参加する',
+      gamesSoon: 'ゲームは準備中です。始まる前にお知らせします。',
+      tHome: 'マイページ', tProgram: 'プログラム', tSponsors: 'スポンサー', tGames: 'GAMES',
+      hello: () => 'Merry Christmas',
+      myName: (n) => `${n} 様`,
       waitingTitle: 'パートナーを待っています',
       waitingBody: 'あなたのパートナーはまだ受付していません。到着したら、ここに表示されます。そのまま待っていてください。',
       searchTitle: 'お相手を探しましょう',
@@ -49,9 +56,14 @@
     },
     en: {
       welcomeTitle: 'Welcome!',
-      welcomeBody: 'Show your ticket QR code at reception. Scan the QR code on the staff member’s phone to open your personal page.',
+      welcomeBody: 'Show your ticket QR code at reception. Once you are checked in, your name and ID number will appear on the venue screen.',
+      idTitle: 'Enter your ID number',
+      idBody: 'Enter the number given at reception (shown next to your name on the screen), then tap “Enter”.',
+      idLabel: 'ID number',
+      eIdNotFound: 'We couldn’t find that ID number. Please check your name and number on the screen again.',
+      eIdUsed: 'This ID number has already been used to sign in. Sign in below with your order number and email, or ask a reception staff member.',
       relogin: 'Already checked in?',
-      reloginBody: 'If you changed phones or lost the page, sign in again with your Eventbrite order number and email.',
+      reloginBody: 'If you changed phones or lost the page, sign in again with your Eventbrite order number and email (guests can use the buyer’s order number and email).',
       orderNo: 'Order #',
       email: 'Email',
       loginBtn: 'Enter',
@@ -60,11 +72,13 @@
       program: 'Program',
       sponsors: 'Sponsors',
       sponsorsThanks: 'Thank you to our sponsors!',
-      bingoBody: 'Bingo is played on its own page. Tap the button to join.',
-      bingoOpen: 'Join Bingo',
-      bingoSoon: 'The bingo page is coming soon. We will let you know before it starts.',
-      tHome: 'My page', tProgram: 'Program', tSponsors: 'Sponsors', tBingo: 'Bingo',
-      hello: (n) => `Merry Christmas, ${n}`,
+      gamesTitle: 'Games',
+      gamesBody: 'Choose a game to play. They run in order from the top.',
+      gamesOpen: 'Join',
+      gamesSoon: 'Games are coming soon. We will let you know before they start.',
+      tHome: 'My page', tProgram: 'Program', tSponsors: 'Sponsors', tGames: 'GAMES',
+      hello: () => 'Merry Christmas',
+      myName: (n) => n,
       waitingTitle: 'Waiting for your partner',
       waitingBody: 'Your partner has not checked in yet. They will show up here when they arrive. Please hold on.',
       searchTitle: 'Find your match',
@@ -105,6 +119,7 @@
   let me = safeParse(store.get('me'));
   let pub = safeParse(store.get('pub'));
   let tab = store.get('tab') || 'home';
+  if (tab === 'bingo') tab = 'games'; // 以前の「ビンゴ」タブを開いていた人
   let msg = null; // チーム欄のメッセージ
 
   function safeParse(s) { try { return s ? JSON.parse(s) : null; } catch { return null; } }
@@ -112,6 +127,7 @@
   function applyLang() {
     document.documentElement.lang = lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    $$('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
     $('#langBtn').textContent = lang === 'ja' ? 'English' : '日本語';
     render();
   }
@@ -136,7 +152,11 @@
 
   function renderMe() {
     if (!me) return;
-    $('#hello').textContent = t('hello', me.firstName || '');
+    $('#hello').textContent = t('hello');
+    const nm = lang === 'ja' && /[^\x00-\x7F]/.test((me.lastName || '') + (me.firstName || ''))
+      ? `${me.lastName || ''} ${me.firstName || ''}`.trim()
+      : `${me.firstName || ''} ${me.lastName || ''}`.trim();
+    $('#myName').innerHTML = `${esc(t('myName', nm))}<small>ID #${esc(me.number)}</small>`;
     $('#myChar').innerHTML = charHTML(me.character, lang);
     $('#myNum').innerHTML = `<small>My Number · <b>${esc(t('myNumber'))}</b></small>${esc(me.number)}`;
     const tm = me.team;
@@ -177,10 +197,14 @@
           return href ? `<a class="sponsor" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="sponsor">${inner}</div>`;
         }).join('')
       : `<p class="muted">${esc(t('noSponsors'))}</p>`;
-    const b = safeUrl(pub.bingoUrl);
-    $('#bingoBox').innerHTML = b
-      ? `<a class="btn block bigbtn" href="${esc(b)}" target="_blank" rel="noopener">${icon('bingo')}${esc(t('bingoOpen'))}</a>`
-      : `<div class="msg warn">${esc(t('bingoSoon'))}</div>`;
+    const games = (pub.games || []).map((g) => ({ ...g, href: safeUrl(g.url) })).filter((g) => g.href);
+    $('#gameList').innerHTML = games.length
+      ? games.map((g, i) => {
+          const main = lang === 'en' ? g.en || g.ja : g.ja || g.en;
+          const sub = lang === 'en' ? (g.en && g.ja !== g.en ? g.ja : '') : (g.ja && g.en !== g.ja ? g.en : '');
+          return `<li><a href="${esc(g.href)}" target="_blank" rel="noopener"><span class="no">${i + 1}</span><span class="nm">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="go">${esc(t('gamesOpen'))} ›</span></a></li>`;
+        }).join('')
+      : `<li><div class="msg warn">${esc(t('gamesSoon'))}</div></li>`;
   }
 
   $$('#tabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.go; store.set('tab', tab); render(); window.scrollTo(0, 0); }));
@@ -219,6 +243,24 @@
     me = null;
     render();
   }
+
+  $('#idForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const box = $('#idMsg');
+    box.innerHTML = '';
+    const v = $('#idNum').value.trim();
+    if (!v) return;
+    const btn = e.target.querySelector('button');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/login-id', { method: 'POST', body: { number: v } });
+      login(r.token);
+    } catch (err) {
+      const map = { not_found: 'eIdNotFound', missing: 'eIdNotFound', already_logged_in: 'eIdUsed', too_many: 'eTooMany' };
+      box.innerHTML = `<div class="msg err">${esc(t(map[err.data && err.data.error] || 'eNet'))}</div>`;
+      btn.disabled = false;
+    }
+  };
 
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();

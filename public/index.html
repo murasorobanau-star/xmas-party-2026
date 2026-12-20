@@ -22,6 +22,16 @@
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   .bigbtn { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .bigbtn svg { width: 22px; height: 22px; }
+  .myname { text-align: center; color: var(--ivory); margin: -10px 0 16px; font-family: var(--serif-ja); font-size: 1.25rem; font-weight: 700; letter-spacing: .06em; }
+  .myname small { display: block; font-family: var(--serif-en); font-size: .8rem; letter-spacing: .3em; color: var(--gold-l); font-weight: 600; }
+  .games { list-style: none; padding: 0; margin: 8px 0 0; counter-reset: g; }
+  .games li { margin: 0 0 12px; }
+  .games a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 4px; background: #fff; color: var(--ink); text-decoration: none; }
+  .games a:hover { background: #fbf2dc; }
+  .games .no { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #7c1b2d, var(--wine-d)); color: #fbf2dc; font-family: var(--serif-en); font-weight: 600; font-size: 1.1rem; }
+  .games .nm { flex: 1; font-weight: 700; letter-spacing: .04em; line-height: 1.35; }
+  .games .nm small { display: block; font-weight: 500; color: var(--muted); font-family: var(--serif-en); font-style: italic; font-size: .95rem; }
+  .games .go { flex: none; color: var(--wine); font-weight: 700; font-size: .85rem; letter-spacing: .1em; }
   .hero { position: relative; margin: -6px -4px 14px; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; display: grid; place-items: center;
     background: radial-gradient(circle at 50% 40%, #24593f, #0f2a22 75%); border: 1px solid rgba(184,149,90,.6); }
   .hero img { width: 100%; height: 100%; object-fit: cover; }
@@ -47,6 +57,16 @@
       <p data-t="welcomeBody"></p>
     </div>
     <div class="card">
+      <p class="kicker">Your ID Number</p>
+      <h2 data-t="idTitle"></h2>
+      <p class="muted" data-t="idBody"></p>
+      <form id="idForm" class="partner-form">
+        <input id="idNum" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="000" autocomplete="off" data-t-aria="idLabel">
+        <button class="btn green" data-t="loginBtn"></button>
+      </form>
+      <div id="idMsg"></div>
+    </div>
+    <div class="card">
       <p class="kicker">Sign in again</p>
       <h2 data-t="relogin"></h2>
       <p class="muted" data-t="reloginBody"></p>
@@ -62,6 +82,7 @@
   <!-- ログイン後 -->
   <section id="app" class="hidden">
     <div class="hello" id="hello"></div>
+    <div class="myname" id="myName"></div>
 
     <div data-tab="home">
       <div class="card">
@@ -82,12 +103,12 @@
       <div class="card"><p class="kicker">With Gratitude</p><h2 data-t="sponsors"></h2><p class="muted center" data-t="sponsorsThanks"></p><div class="sponsors" id="spList"></div></div>
     </div>
 
-    <div data-tab="bingo" class="hidden">
+    <div data-tab="games" class="hidden">
       <div class="card">
-        <p class="kicker">Christmas Bingo</p>
-        <h2 data-t="tBingo"></h2>
-        <p data-t="bingoBody"></p>
-        <div id="bingoBox"></div>
+        <p class="kicker">Games</p>
+        <h2 data-t="gamesTitle"></h2>
+        <p class="muted center" data-t="gamesBody"></p>
+        <ol class="games" id="gameList"></ol>
       </div>
     </div>
   </section>
@@ -97,7 +118,7 @@
   <button data-go="home" data-icon="home" class="on"><span data-t="tHome"></span></button>
   <button data-go="program" data-icon="program"><span data-t="tProgram"></span></button>
   <button data-go="sponsors" data-icon="sponsors"><span data-t="tSponsors"></span></button>
-  <button data-go="bingo" data-icon="bingo"><span data-t="tBingo"></span></button>
+  <button data-go="games" data-icon="games"><span data-t="tGames"></span></button>
 </nav>
 
 <script src="/js/common.js"></script>

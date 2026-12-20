@@ -109,9 +109,21 @@ async function call(p, { method = 'GET', headers = {}, body, raw } = {}) {
     const lg = await call('/api/login', { method: 'POST', body: { orderNo: '700005', email: 'G5@example.com ' } });
     assert.ok(lg.data.token);
 
+    // 共通QR → ID番号でログイン（受付済み・未ログインの人だけ、1回だけ）
+    const wi = await call('/api/staff/walkin', { method: 'POST', headers: STAFF, body: { firstName: 'Walk', lastName: 'In' } });
+    const wNum = wi.data.attendee.number;
+    const before = (await call('/api/admin/state', { headers: ADMIN })).data.stats.loggedIn;
+    await call('/api/me', { headers: { 'X-Token': lg.data.token } });
+    const after = (await call('/api/admin/state', { headers: ADMIN })).data.stats.loggedIn;
+    assert.ok(after >= before && after >= 1, 'スタッフのQR・再ログインで入った人はログイン済み');
+    const li = await call('/api/login-id', { method: 'POST', body: { number: String(wNum) } });
+    assert.ok(li.data.token && li.data.me.firstName === 'Walk');
+    const li2 = await call('/api/login-id', { method: 'POST', body: { number: String(wNum) } });
+    assert.strictEqual(li2.status, 409, '同じ番号で2回目は入れない');
+
     // 書き出し
     const csv = await call('/api/admin/export.csv', { headers: ADMIN, raw: true });
-    assert.strictEqual(csv.data.trim().split('\r\n').length, N + 1);
+    assert.strictEqual(csv.data.trim().split("\r\n").length, N + 2);
 
     await new Promise((r) => setTimeout(r, 600));
     ctrl.abort();

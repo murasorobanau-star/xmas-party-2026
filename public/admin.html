@@ -26,6 +26,9 @@
   .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #f2e9d8; margin: 2px 4px 2px 0; font-size: .82rem; }
   .chip.ok { background: #e3f4e8; color: var(--ok); }
   .scroll { max-height: 70vh; overflow: auto; }
+  .game-row { display: grid; gap: 6px; grid-template-columns: 30px 1fr 1fr 1.4fr 40px 40px 40px; margin-bottom: 6px; align-items: center; }
+  .game-row .no { font-weight: 700; text-align: center; }
+  @media (max-width: 700px) { .game-row { grid-template-columns: 1fr; } }
   .ed-row { display: grid; gap: 6px; grid-template-columns: 90px 1fr 1fr 40px; margin-bottom: 6px; }
   .sp-row { display: grid; gap: 6px; grid-template-columns: 1fr 1fr 1fr auto 40px; margin-bottom: 6px; align-items: center; }
   .sp-row img { height: 36px; max-width: 80px; object-fit: contain; }
@@ -118,7 +121,7 @@
           </select>
           <input id="pplQ" placeholder="名前・メール・番号" style="width:220px">
         </div>
-        <div class="scroll"><table><thead><tr><th>名前</th><th>受付</th><th>番号</th><th>キャラクター</th><th>操作</th></tr></thead><tbody id="pplList"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>名前</th><th>受付</th><th>ログイン</th><th>ID番号</th><th>キャラクター</th><th>操作</th></tr></thead><tbody id="pplList"></tbody></table></div>
       </div>
       <div class="card hidden" id="qrCard">
         <h2 id="qrName"></h2>
@@ -135,14 +138,16 @@
         <h2>会場スクリーンの表示</h2>
         <p class="muted">プロジェクターにつないだPCで <b id="scrUrl"></b> を開いて全画面（F キー）にします。ここで押したボタンの画面に切り替わります。</p>
         <div class="scr-btns" id="scrBtns">
+          <button class="btn" data-m="checkin">🪪 受付案内（QR・名前とID）</button>
           <button class="btn" data-m="welcome">🎄 ようこそ</button>
           <button class="btn" data-m="stats">📊 受付・結成の状況</button>
           <button class="btn" data-m="program">📜 プログラム</button>
           <button class="btn" data-m="sponsors">🎁 スポンサー</button>
-          <button class="btn" data-m="bingo">🎲 ビンゴ</button>
+          <button class="btn" data-m="bingo">🎲 ビンゴ（ゲーム）</button>
           <button class="btn" data-m="message">💬 お知らせ</button>
         </div>
-        <label style="margin-top:14px"><input type="checkbox" id="scrAuto" style="width:auto"> 自動で切り替える（ようこそ→状況→プログラム→スポンサーを15秒ごと）</label>
+        <label style="margin-top:14px"><input type="checkbox" id="scrAuto" style="width:auto"> 自動で切り替える（受付案内→ようこそ→状況→プログラム→スポンサーを15秒ごと）</label>
+        <p class="muted">「受付案内」には、参加者共通のQR・受付が済んでまだログインしていない人の名前とID番号（ログインすると自動で消えます）・スポンサーのロゴが出ます。パソコン2台で運用するときは、2台目で同じURLを開き、キーボードの数字キー（7 = 受付案内、4 = スポンサー など）でその画面だけを切り替えられます。</p>
         <label>お知らせの文章</label>
         <div class="row"><input id="scrMsg" class="grow" placeholder="例：まもなく乾杯です！ / Toast in 5 minutes!"><button class="btn small" id="scrMsgBtn">表示する</button></div>
       </div>
@@ -170,8 +175,15 @@
         <h2>イベント</h2>
         <label>イベント名</label><input id="sName">
         <div class="row"><div class="grow"><label>日付</label><input id="sDate" placeholder="2026-12-24"></div><div class="grow"><label>会場</label><input id="sVenue"></div></div>
-        <label>ビンゴのURL（参加者用）</label><input id="sBingo" placeholder="https://xxxx.onrender.com/">
         <label>ビンゴのURL（スクリーン用）</label><input id="sBingoScr" placeholder="https://xxxx.onrender.com/screen">
+        <input id="sBingo" type="hidden">
+        <label>参加者共通QRのURL（空なら、このアプリのトップページ）</label><input id="sJoin" placeholder="https://xxxx.example.com/">
+      </div>
+      <div class="card">
+        <h2>GAMES（参加者ページに上から順に並びます）</h2>
+        <p class="muted">別に作ったゲームアプリのURLをここに追加します。↑↓で順番を変えられます。</p>
+        <div id="gameEd"></div>
+        <button class="btn ghost small" id="gameAdd">＋ ゲームを追加</button>
       </div>
       <div class="card green">
         <h2>プログラム</h2>

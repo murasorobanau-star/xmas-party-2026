@@ -70,13 +70,23 @@
     <section id="resultCard" class="card green hidden">
       <div id="resultMsg"></div>
       <div class="result-name" id="rName"></div>
-      <h2 class="center">② 参加者にこのQRを読み取ってもらう</h2>
-      <p class="muted center">参加者のスマホのカメラで読み取ると、専用ページが開きます</p>
-      <div class="center"><div class="qrbox" id="rQR"></div></div>
-      <p class="muted center" style="word-break:break-all;font-size:.75rem" id="rUrl"></p>
+      <form id="renameForm" class="hidden" style="margin:6px 0 12px">
+        <div class="msg warn" style="margin-top:0">同行の方です。お名前を聞いて入力してください（スクリーンにこの名前が出ます）</div>
+        <div class="row"><input id="rnFirst" class="grow" placeholder="名 First name"><input id="rnLast" class="grow" placeholder="姓 Last name"></div>
+        <button class="btn green block" style="margin-top:8px">名前を保存</button>
+      </form>
+      <h2 class="center">② ID番号を伝える</h2>
+      <div class="mynum" style="margin:6px 0 4px;font-size:4.2rem" id="rNum"></div>
+      <p class="muted center">「スクリーンのQRを読み取って、この番号を入れてください」と伝えます。<br>名前とID番号は会場のスクリーンにも出ます。</p>
       <div id="rChar" style="margin-top:12px"></div>
-      <div class="mynum" style="margin:10px 0" id="rNum"></div>
-      <button class="btn block" id="nextBtn" style="margin-top:8px">次の人へ ▶</button>
+      <div id="mates"></div>
+      <details style="margin-top:8px">
+        <summary><b>スクリーンのQRが使えないとき（この人専用のQR）</b></summary>
+        <p class="muted center">参加者のスマホのカメラで読み取ると、すぐに専用ページが開きます</p>
+        <div class="center"><div class="qrbox" id="rQR"></div></div>
+        <p class="muted center" style="word-break:break-all;font-size:.75rem" id="rUrl"></p>
+      </details>
+      <button class="btn block" id="nextBtn" style="margin-top:12px">次の人へ ▶</button>
     </section>
 
     <p class="center"><button class="btn ghost small" id="logoutBtn" style="color:#fff">ログアウト</button></p>

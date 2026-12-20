@@ -45,14 +45,49 @@
   .bingo { position: fixed; inset: 0; z-index: 3; border: 0; width: 100vw; height: 100vh; background: #000; }
   .msgtxt { font-family: var(--serif-ja); font-size: 5vw; font-weight: 700; line-height: 1.5; white-space: pre-wrap; letter-spacing: .08em; }
   .foot { position: fixed; bottom: 4vh; left: 0; right: 0; text-align: center; font-family: var(--serif-en); letter-spacing: .4em; text-transform: uppercase; font-size: 1vw; color: var(--gold-l); opacity: .7; z-index: 2; }
+  /* 受付案内：左に共通QR、右に「受付済み・未ログイン」の名前とID番号、下にスポンサー */
+  .ck { display: grid; grid-template-columns: 34vw 1fr; gap: 3vw; width: 100%; height: 78vh; align-items: stretch; text-align: left; }
+  .ck.withsp { height: 70vh; margin-bottom: 8vh; }
+  .ck.withsp .qrw svg { width: 19vw; height: 19vw; }
+  .ck.withsp .steps { margin-top: 2vh; font-size: 1.45vw; line-height: 1.45; }
+  .ck .qrside .kick { font-size: 1.1vw; letter-spacing: .3em; }
+  .ck .qrside { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .ck .qrw { background: #fff; padding: 1.4vw; border: .3vw solid var(--gold); box-shadow: 0 0 0 .5vw rgba(11,29,23,.9), 0 0 0 calc(.5vw + 1px) rgba(226,203,147,.5); }
+  .ck .qrw svg { display: block; width: 24vw; height: 24vw; }
+  .ck .steps { list-style: none; padding: 0; margin: 3vh 0 0; font-family: var(--serif-ja); font-size: 1.6vw; line-height: 1.6; letter-spacing: .06em; text-align: left; }
+  .ck .steps b { color: var(--gold-l); font-family: var(--serif-en); font-size: 1.15em; margin-right: .6vw; }
+  .ck .steps small { display: block; font-family: var(--serif-en); font-style: italic; font-size: .72em; opacity: .75; margin-left: 2.2vw; letter-spacing: .02em; }
+  .ck .url { font-family: var(--serif-en); color: var(--gold-l); font-size: 1.3vw; margin-top: 1.5vh; letter-spacing: .08em; }
+  .ck .listside { border: 1px solid rgba(226,203,147,.5); background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.01)); padding: 2.5vh 2vw; display: flex; flex-direction: column; min-height: 0; }
+  .ck .lh { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid rgba(226,203,147,.35); padding-bottom: 1.2vh; }
+  .ck .lh h2 { margin: 0; font-size: 2.1vw; letter-spacing: .12em; }
+  .ck .lh h2 small { display: block; font-family: var(--serif-en); font-weight: 500; font-style: italic; font-size: .6em; color: var(--gold-l); letter-spacing: .04em; }
+  .ck .lh .cnt { font-family: var(--serif-en); font-size: 1.4vw; color: var(--gold-l); }
+  .ck .lh .cnt b { font-size: 2.6vw; color: var(--ivory); }
+  .ck .viewport { flex: 1; overflow: hidden; position: relative; margin-top: 1.5vh; }
+  .ck .names { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.4vw; }
+  .ck .nm { display: flex; justify-content: space-between; align-items: baseline; gap: 1vw; padding: .9vh 0; border-bottom: 1px dashed rgba(226,203,147,.25); font-size: 1.9vw; font-weight: 700; color: #fffaf0; }
+  .ck .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ck .nm b { flex: none; font-family: var(--serif-en); color: #f6dc9a; font-size: 2.3vw; letter-spacing: .06em; }
+  .ck .nm.new { animation: newname 2.4s ease; }
+  @keyframes newname { 0%, 40% { background: rgba(226,203,147,.3); } 100% { background: transparent; } }
+  .ck .empty { font-family: var(--serif-ja); font-size: 1.8vw; opacity: .8; text-align: center; margin-top: 10vh; }
+  .ck .scroller.moving { animation: scrollup linear infinite; }
+  @keyframes scrollup { 0%, 8% { transform: translateY(0); } 92%, 100% { transform: translateY(var(--dist)); } }
+  .spstrip { position: fixed; left: 0; right: 0; bottom: 3.2vh; z-index: 2; display: flex; justify-content: center; align-items: center; gap: 2.4vw; padding: 0 6vw; }
+  .spstrip .lbl { font-family: var(--serif-en); letter-spacing: .4em; text-transform: uppercase; font-size: .9vw; color: var(--gold-l); }
+  .spstrip .s { background: var(--paper); height: 6.5vh; min-width: 8vw; padding: .6vh 1vw; display: flex; align-items: center; justify-content: center; border: 1px solid var(--gold); color: var(--ink); font-weight: 700; font-size: 1vw; }
+  .spstrip .s img { max-height: 100%; max-width: 12vw; object-fit: contain; }
   .help { position: fixed; top: 1vh; right: 1vw; z-index: 5; background: rgba(0,0,0,.6); padding: 1vh 1vw; border-radius: 1vw; font-size: 1vw; text-align: left; }
 </style>
 </head>
 <body>
 <main class="stage" id="stage"></main>
 <div class="foot" id="foot"></div>
-<div class="help hidden" id="help">F: 全画面 / 1〜6: 画面を切り替え（この画面だけ）/ 0: 管理画面の指示に戻す / H: このヘルプ</div>
+<div class="spstrip hidden" id="spstrip"></div>
+<div class="help hidden" id="help">F: 全画面 / 1〜7: 画面を切り替え（7 = 受付案内。この画面だけ）/ 0: 管理画面の指示に戻す / H: このヘルプ</div>
 <script src="/lib/characters.js"></script>
+<script src="/vendor/qrcode.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/screen.js"></script>
 </body>

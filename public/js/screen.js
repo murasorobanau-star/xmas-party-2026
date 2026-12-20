@@ -1,13 +1,15 @@
 'use strict';
 (function () {
-  const { store, live, snow, esc, $, safeUrl } = App;
+  const { store, live, snow, esc, $, safeUrl, qrSVG } = App;
   snow(40);
   let pub = null;
   try { pub = JSON.parse(store.get('screenPub') || 'null'); } catch {}
   let local = null; // キーボードで選んだ画面（管理画面から指示が来たら解除）
   let autoIdx = 0;
   let shown = '';
-  const ROTATE = ['welcome', 'stats', 'program', 'sponsors'];
+  const ROTATE = ['checkin', 'welcome', 'stats', 'program', 'sponsors'];
+  let arrivals = [];
+  let seenNums = null; // 新しく出た名前を光らせるため
 
   function mode() {
     if (local) return local;
@@ -19,15 +21,41 @@
   function render(force) {
     if (!pub) return;
     const m = mode();
-    const key = m + '|' + (m === 'stats' ? '' : JSON.stringify([pub.program, pub.sponsors, pub.screen.message, pub.bingoScreenUrl, pub.eventName]));
+    const key = m + '|' + (m === 'stats' ? '' : JSON.stringify([pub.program, pub.sponsors, pub.screen.message, pub.bingoScreenUrl, pub.eventName, pub.joinUrl]));
     if (m === 'stats' && shown.startsWith('stats') && !force) return updateStats();
+    if (m === 'checkin' && shown.startsWith('checkin|') && key === shown && !force) return updateArrivals();
     if (key === shown && !force) return;
     shown = key;
-    $('#foot').textContent = m === 'bingo' ? '' : `${pub.venue}  ·  ${pub.date.split('-').reverse().join('.')}`;
+    const strip = m === 'checkin' && (pub.sponsors || []).length > 0;
+    $('#foot').textContent = m === 'bingo' || strip ? '' : `${pub.venue}  ·  ${pub.date.split('-').reverse().join('.')}`;
+    $('#spstrip').classList.toggle('hidden', !strip);
+    if (strip) {
+      $('#spstrip').innerHTML = '<span class="lbl">Sponsored by</span>' + pub.sponsors.slice(0, 8).map((s) => `<div class="s">${s.logo ? `<img src="${esc(s.logo)}" alt="${esc(s.name)}">` : esc(s.name)}</div>`).join('');
+    }
     const st = $('#stage');
     const title = esc(pub.eventName.replace(/\s*2026\s*$/, ''));
     const rule = '<div class="rule"><span>✦</span></div>';
-    if (m === 'welcome') {
+    if (m === 'checkin') {
+      const url = joinUrl();
+      st.innerHTML = `<section><div class="ck${strip ? ' withsp' : ''}">
+        <div class="qrside">
+          <div class="kick">Scan to sign in · ログインはこちら</div>
+          <div class="qrw" style="margin-top:2.5vh">${qrSVG(url)}</div>
+          <div class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
+          <ol class="steps">
+            <li><b>1</b>QRコードを読み取る<small>Scan the QR code</small></li>
+            <li><b>2</b>右の一覧から自分の名前を探す<small>Find your name on the list</small></li>
+            <li><b>3</b>名前の横のID番号を入力<small>Enter the ID number next to your name</small></li>
+          </ol>
+        </div>
+        <div class="listside">
+          <div class="lh"><h2>受付済みの皆さま<small>Checked in — please sign in</small></h2><div class="cnt"><b id="ckCnt">0</b> 名 waiting</div></div>
+          <div class="viewport" id="ckView"><div class="scroller" id="ckScroll"><div class="names" id="ckNames"></div></div></div>
+        </div>
+      </div></section>`;
+      seenNums = null;
+      updateArrivals();
+    } else if (m === 'welcome') {
       const pick = ['koala', 'kangaroo', 'quokka', 'wombat', 'platypus', 'cockatoo', 'fairy-penguin'];
       const names = Object.fromEntries((window.Characters ? Characters.ANIMALS : []).map((a) => [a.id, a.en]));
       st.innerHTML = `<section><div class="kick">Merry Christmas · メリークリスマス</div>
@@ -53,10 +81,37 @@
       const u = safeUrl(pub.bingoScreenUrl);
       st.innerHTML = u
         ? `<iframe class="bingo" src="${esc(u)}" allow="autoplay; fullscreen" title="Bingo"></iframe>`
-        : `<section><div class="kick">Christmas Bingo</div><h1 class="ttl goldtext">Bingo</h1>${rule}<p class="sub">まもなく開始いたします ／ Starting soon</p></section>`;
+        : `<section><div class="kick">Christmas Games</div><h1 class="ttl goldtext">Games</h1>${rule}<p class="sub">まもなく開始いたします ／ Starting soon</p></section>`;
     } else if (m === 'message') {
       st.innerHTML = `<section><div class="msgtxt">${esc(pub.screen.message || '')}</div></section>`;
     }
+  }
+
+  function joinUrl() {
+    const u = pub.joinUrl ? safeUrl(pub.joinUrl) : '';
+    return u || location.origin + '/';
+  }
+
+  // 受付済み・未ログインの一覧。ログインした人は自動で消える。入りきらないときはゆっくり上下にスクロール
+  function updateArrivals() {
+    const box = document.getElementById('ckNames');
+    if (!box) return;
+    const prev = seenNums;
+    seenNums = new Set(arrivals.map((a) => a.number));
+    $('#ckCnt').textContent = arrivals.length;
+    box.innerHTML = arrivals.length
+      ? arrivals.map((a) => `<div class="nm${prev && !prev.has(a.number) ? ' new' : ''}"><span>${esc(a.name)}</span><b>#${esc(a.number)}</b></div>`).join('')
+      : '';
+    if (!arrivals.length) box.innerHTML = '<div class="empty" style="grid-column:1/-1">受付が済むと、ここにお名前とID番号が表示されます<br><i style="font-family:var(--serif-en)">Your name and ID will appear here after check-in</i></div>';
+    const sc = $('#ckScroll');
+    const vp = $('#ckView');
+    const over = sc.scrollHeight - vp.clientHeight;
+    sc.classList.toggle('moving', over > 4);
+    if (over > 4) {
+      sc.style.setProperty('--dist', -over + 'px');
+      sc.style.animationDuration = Math.max(12, over / 25) + 's';
+      sc.style.animationDirection = 'alternate';
+    } else sc.style.removeProperty('--dist');
   }
 
   function updateStats() {
@@ -71,7 +126,8 @@
     if (bf) bf.style.width = s.formedPct + '%';
   }
 
-  live({}, {
+  live({ role: 'screen' }, {
+    arrivals: (list) => { arrivals = Array.isArray(list) ? list : []; if (mode() === 'checkin') updateArrivals(); },
     public: (p) => {
       const before = pub && JSON.stringify(pub.screen);
       pub = p;
@@ -83,7 +139,7 @@
 
   setInterval(() => { if (pub && pub.screen.auto && !local) { autoIdx++; render(); } }, 15000);
 
-  const KEYS = { 1: 'welcome', 2: 'stats', 3: 'program', 4: 'sponsors', 5: 'bingo', 6: 'message' };
+  const KEYS = { 1: 'welcome', 2: 'stats', 3: 'program', 4: 'sponsors', 5: 'bingo', 6: 'message', 7: 'checkin' };
   document.addEventListener('keydown', (e) => {
     if (e.key === 'f' || e.key === 'F') {
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});

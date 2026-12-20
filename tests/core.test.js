@@ -169,7 +169,8 @@ test('Eventbrite の注文CSV：枚数で分け、合計行を飛ばし、取り
   ].join('\n');
   const r = readAttendees(csv);
   assert.equal(r.records.length, 5);
-  assert.equal(r.records[2].lastName, '増田（同伴 2/3）');
+  assert.equal(r.records[2].lastName, '同伴 2/3（増田 晶太）');
+  assert.equal(r.records[2].firstName, '');
   assert.equal(r.records[4].cancelled, true);
   const S = core.emptyState();
   core.importRecords(S, r.records, 1e12);
@@ -178,4 +179,50 @@ test('Eventbrite の注文CSV：枚数で分け、合計行を飛ばし、取り
   // チケットのQR（注文番号から始まる数字）で、その注文の人が出る
   assert.equal(core.lookupCode(S, '160770935331234567890001').length, 3);
   assert.equal(core.lookupCode(S, '16077093533').length, 3);
+});
+
+test('ID番号ログイン: 受付済みの人だけ、1回だけ番号で入れる', () => {
+  const { S, ids, rng } = setup(3);
+  const a = core.checkIn(S, ids[0], { rng }).attendee;
+  assert.strictEqual(core.loginById(S, '999').error, 'not_found');
+  assert.strictEqual(core.arrivals(S).length, 1);
+  const r = core.loginById(S, ` ${a.number} `);
+  assert.ok(r.ok);
+  assert.strictEqual(r.attendee.id, a.id);
+  assert.strictEqual(core.arrivals(S).length, 0, 'ログインしたらスクリーンの一覧から消える');
+  assert.strictEqual(core.loginById(S, a.number).error, 'already_logged_in');
+  assert.strictEqual(core.stats(S).loggedIn, 1);
+  core.resetLogin(S, a.id);
+  assert.strictEqual(core.arrivals(S).length, 1);
+  assert.ok(core.loginById(S, a.number).ok);
+  core.undoCheckIn(S, a.id);
+  assert.strictEqual(S.attendees[a.id].loggedInAt, null);
+});
+
+test('同行者: 注文CSVの2人目以降を個別に受付し、名前を入れられる', () => {
+  const S = core.emptyState();
+  const { records } = readAttendees('Order #,First Name,Last Name,Email,Quantity\n555000111,Hana,Sato,h@example.com,3\n');
+  core.importRecords(S, records);
+  const list = Object.values(S.attendees);
+  assert.strictEqual(list.length, 3);
+  const buyer = list.find((a) => a.attendeeNo === '555000111-1');
+  assert.strictEqual(core.orderMates(S, buyer).length, 2);
+  core.checkIn(S, buyer.id);
+  const mate = core.orderMates(S, buyer)[0];
+  core.checkIn(S, mate.id);
+  assert.strictEqual(core.orderMates(S, buyer).length, 1);
+  assert.notStrictEqual(mate.number, buyer.number, '1人ずつ別のID番号');
+  assert.strictEqual(core.rename(S, mate.id, {}).error, 'name_required');
+  core.rename(S, mate.id, { firstName: 'Ken', lastName: 'Sato' });
+  assert.deepStrictEqual(core.arrivals(S).map((x) => x.name).sort(), ['Hana Sato', 'Ken Sato']);
+});
+
+test('同行者の名前は、CSVを取り込み直しても消えない', () => {
+  const S = core.emptyState();
+  const csv = 'Order #,First Name,Last Name,Email,Quantity\n555000111,晶太,増田,m@x.com,2\n';
+  core.importRecords(S, readAttendees(csv).records);
+  const mate = Object.values(S.attendees).find((a) => a.attendeeNo === '555000111-2');
+  core.rename(S, mate.id, { firstName: '花', lastName: '増田' });
+  core.importRecords(S, readAttendees(csv).records);
+  assert.strictEqual(core.fullName(S.attendees[mate.id]), '増田 花');
 });

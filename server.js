@@ -84,8 +84,11 @@ function flush() {
   const pub = publicView();
   const pubStr = JSON.stringify(pub);
   const byToken = tokenIndex();
+  const arr = JSON.stringify(core.arrivals(S));
   for (const c of clients) {
     if (c.lastPub !== pubStr) { send(c, 'public', pub); c.lastPub = pubStr; }
+    // 受付済み・未ログインの名前は、会場スクリーンにだけ送る
+    if (c.role === 'screen' && c.lastArr !== arr) { c.res.write(`event: arrivals\ndata: ${arr}\n\n`); c.lastArr = arr; }
     if (c.role === 'staff' || c.role === 'admin') send(c, 'changed', { seq: S.seq });
     if (c.token) {
       const a = byToken.get(c.token);
@@ -112,6 +115,8 @@ function publicView() {
     // 空のときは、作成済みのビンゴのURLを使う
     bingoUrl: st.bingoUrl || DEFAULT_SETTINGS.bingoUrl,
     bingoScreenUrl: st.bingoScreenUrl || DEFAULT_SETTINGS.bingoScreenUrl,
+    games: (st.games || []).filter((g) => g.url),
+    joinUrl: st.joinUrl || PUBLIC_URL,
     program: st.program,
     sponsors: st.sponsors,
     stats: core.stats(S),
@@ -179,9 +184,12 @@ function staffAttendee(a, req) {
     inLatestImport: a.inLatestImport,
     source: a.source,
     checkedInAt: a.checkedInAt,
+    loggedInAt: a.loggedInAt || null,
     number: a.number,
     teamId: a.teamId,
     character: t ? character(t.charIdx) : null,
+    // 同じ注文でまだ受付していない人（同行者）。受付画面で「同じ注文の次の人」を出すため
+    pendingMates: core.orderMates(S, a).map((m) => ({ id: m.id, name: core.fullName(m) })),
     loginUrl: a.token && req ? `${originOf(req)}/?t=${a.token}` : null,
   };
 }
@@ -212,14 +220,14 @@ function adminView(req) {
 
 function exportCSV() {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = [['姓', '名', 'メール', '注文番号', 'バーコード', '受付', '受付時刻', 'マイ番号', 'キャラクター', 'チーム結成', 'チームの相手']];
+  const rows = [['姓', '名', 'メール', '注文番号', 'バーコード', '受付', '受付時刻', 'ログイン', 'ID番号（マイ番号）', 'キャラクター', 'チーム結成', 'チームの相手']];
   for (const a of Object.values(S.attendees)) {
     const t = S.teams[a.teamId];
     const mates = t ? t.members.filter((id) => id !== a.id).map((id) => `${core.fullName(S.attendees[id])} #${S.attendees[id].number}`).join(' / ') : '';
     rows.push([
       a.lastName, a.firstName, a.email, a.orderNo, a.barcode,
       a.checkedInAt ? '済' : '', a.checkedInAt ? new Date(a.checkedInAt).toLocaleString('ja-JP') : '',
-      a.number || '', t ? character(t.charIdx).ja : '', t && t.formedAt ? '済' : '', mates,
+      a.loggedInAt ? '済' : '', a.number || '', t ? character(t.charIdx).ja : '', t && t.formedAt ? '済' : '', mates,
     ]);
   }
   return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
@@ -234,7 +242,28 @@ on('GET', '/api/public', null, (req, res) => json(res, 200, publicView()));
 on('GET', '/api/me', null, (req, res) => {
   const a = tokenIndex().get(req.headers['x-token']);
   if (!a) return json(res, 401, { error: 'invalid_token' });
+  // 受付スタッフのQRから入った人も、ここで「ログイン済み」になり、スクリーンの一覧から消える
+  if (core.markLoggedIn(S, a)) changed();
   json(res, 200, core.meView(S, a));
+});
+
+function tooMany(req) {
+  const ip = ipOf(req);
+  const now = Date.now();
+  const hits = (loginHits.get(ip) || []).filter((t) => now - t < 60000);
+  hits.push(now);
+  loginHits.set(ip, hits);
+  return hits.length > 10;
+}
+
+// 会場の共通QR → 参加者ページで、受付で伝えたID番号を入れてログインする
+on('POST', '/api/login-id', null, async (req, res) => {
+  if (tooMany(req)) return json(res, 429, { error: 'too_many' });
+  const { number } = await readJSON(req);
+  const r = core.loginById(S, number);
+  if (!r.ok) return json(res, r.error === 'missing' ? 400 : r.error === 'not_found' ? 404 : 409, r);
+  changed();
+  json(res, 200, { token: r.attendee.token, me: core.meView(S, r.attendee) });
 });
 
 on('POST', '/api/me/confirm', null, async (req, res) => {
@@ -248,12 +277,7 @@ on('POST', '/api/me/confirm', null, async (req, res) => {
 
 // 端末を変えた・記憶が消えた人向け: 注文番号とメールでログインし直す
 on('POST', '/api/login', null, async (req, res) => {
-  const ip = ipOf(req);
-  const now = Date.now();
-  const hits = (loginHits.get(ip) || []).filter((t) => now - t < 60000);
-  if (hits.length >= 10) return json(res, 429, { error: 'too_many' });
-  hits.push(now);
-  loginHits.set(ip, hits);
+  if (tooMany(req)) return json(res, 429, { error: 'too_many' });
   const { orderNo, email } = await readJSON(req);
   const o = String(orderNo || '').replace(/\s/g, '');
   const e = String(email || '').trim().toLowerCase();
@@ -271,12 +295,16 @@ on('GET', '/api/events', null, (req, res, url) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 3000\n\n');
   // スタッフ・管理者の接続には「変わった」という通知だけを送る（中身は鍵付きのAPIで取り直す）
-  const role = ['staff', 'admin'].includes(url.searchParams.get('role')) ? url.searchParams.get('role') : null;
-  const c = { res, token: url.searchParams.get('t') || null, role, lastPub: null, lastMe: null };
+  const role = ['staff', 'admin', 'screen'].includes(url.searchParams.get('role')) ? url.searchParams.get('role') : null;
+  const c = { res, token: url.searchParams.get('t') || null, role, lastPub: null, lastMe: null, lastArr: null };
   clients.add(c);
   const pub = publicView();
   send(c, 'public', pub);
   c.lastPub = JSON.stringify(pub);
+  if (role === 'screen') {
+    c.lastArr = JSON.stringify(core.arrivals(S));
+    c.res.write(`event: arrivals\ndata: ${c.lastArr}\n\n`);
+  }
   if (c.token) {
     const a = tokenIndex().get(c.token);
     const me = a ? core.meView(S, a) : null;
@@ -313,6 +341,15 @@ on('POST', '/api/staff/walkin', 'staff', async (req, res) => {
   const c = core.checkIn(S, r.attendee.id, { by: roleOf(req) });
   changed();
   json(res, 200, { ok: true, already: false, attendee: staffAttendee(c.attendee, req) });
+});
+
+// 同行者の名前を入れる（注文CSVの2人目以降は名前が「同伴」になっているため）
+on('POST', '/api/staff/rename', 'staff', async (req, res) => {
+  const { attendeeId, firstName, lastName } = await readJSON(req);
+  const r = core.rename(S, attendeeId, { firstName, lastName });
+  if (!r.ok) return json(res, 400, r);
+  changed();
+  json(res, 200, { ok: true, attendee: staffAttendee(r.attendee, req) });
 });
 
 // --- 管理者 ---
@@ -353,6 +390,13 @@ on('POST', '/api/admin/undo-checkin', 'admin', async (req, res) => {
   json(res, r.ok ? 200 : 400, r);
 });
 
+on('POST', '/api/admin/reset-login', 'admin', async (req, res) => {
+  const { attendeeId } = await readJSON(req);
+  const r = core.resetLogin(S, attendeeId);
+  if (r.ok) changed();
+  json(res, r.ok ? 200 : 400, r);
+});
+
 on('POST', '/api/admin/move', 'admin', async (req, res) => {
   const { attendeeId, teamId } = await readJSON(req);
   const r = core.moveMember(S, attendeeId, teamId || null);
@@ -370,9 +414,12 @@ on('POST', '/api/admin/team-formed', 'admin', async (req, res) => {
 on('POST', '/api/admin/settings', 'admin', async (req, res) => {
   const b = await readJSON(req);
   const st = S.settings;
-  for (const k of ['eventName', 'venue', 'date', 'bingoUrl', 'bingoScreenUrl']) if (typeof b[k] === 'string') st[k] = b[k].trim();
+  for (const k of ['eventName', 'venue', 'date', 'bingoUrl', 'bingoScreenUrl', 'joinUrl']) if (typeof b[k] === 'string') st[k] = b[k].trim();
   if (Array.isArray(b.program)) {
     st.program = b.program.slice(0, 50).map((p) => ({ time: String(p.time || ''), ja: String(p.ja || ''), en: String(p.en || '') }));
+  }
+  if (Array.isArray(b.games)) {
+    st.games = b.games.slice(0, 30).map((g) => ({ ja: String(g.ja || '').trim(), en: String(g.en || '').trim(), url: String(g.url || '').trim() })).filter((g) => g.ja || g.en || g.url);
   }
   if (Array.isArray(b.sponsors)) {
     st.sponsors = b.sponsors.slice(0, 50).map((s) => ({ name: String(s.name || ''), logo: String(s.logo || ''), url: String(s.url || ''), tier: String(s.tier || '') }));
@@ -384,7 +431,7 @@ on('POST', '/api/admin/settings', 'admin', async (req, res) => {
 
 on('POST', '/api/admin/screen', 'admin', async (req, res) => {
   const b = await readJSON(req);
-  const modes = ['stats', 'program', 'sponsors', 'bingo', 'message', 'welcome'];
+  const modes = ['checkin', 'stats', 'program', 'sponsors', 'bingo', 'message', 'welcome'];
   if (modes.includes(b.mode)) S.screen.mode = b.mode;
   if (typeof b.auto === 'boolean') S.screen.auto = b.auto;
   if (typeof b.message === 'string') S.screen.message = b.message.slice(0, 200);

@@ -54,6 +54,7 @@
     const flagged = D.attendees.filter((a) => a.cancelled || a.inLatestImport === false).length;
     const k = [
       ['受付済み', `${s.checkedIn} / ${s.total}`],
+      ['ログイン済み', `${s.loggedIn} / ${s.checkedIn}`],
       ['結成済みチーム', `${s.formedTeams}`],
       ['結成した人の割合', `${s.formedPct}%`],
       ['未結成チーム（2人以上）', `${s.fullTeams - s.formedTeams}`],
@@ -113,18 +114,20 @@
     const q = $('#pplQ').value.trim().toLowerCase();
     const list = D.attendees
       .filter((a) => f === 'all' || (f === 'in' && a.checkedInAt) || (f === 'notin' && !a.checkedInAt) || (f === 'flag' && (a.cancelled || a.inLatestImport === false)))
-      .filter((a) => !q || [a.name, a.email, a.orderNo, a.barcode, a.number].join(' ').toLowerCase().includes(q))
+      .filter((a) => !q || [a.name, a.email, a.orderNo, a.barcode, a.number, a.number ? '#' + a.number : ''].join(' ').toLowerCase().includes(q))
       .sort((a, b) => (b.checkedInAt || 0) - (a.checkedInAt || 0) || a.name.localeCompare(b.name));
     $('#pplList').innerHTML = list.slice(0, 400).map((a) => `<tr>
       <td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.email)} ${a.orderNo ? '・' + esc(a.orderNo) : ''}</span>
         ${a.cancelled ? '<span class="status waiting">キャンセル</span>' : ''}${a.inLatestImport === false ? '<span class="status waiting">最新CSVに無い</span>' : ''}${a.source === 'manual' ? '<span class="chip">当日追加</span>' : ''}</td>
       <td>${a.checkedInAt ? new Date(a.checkedInAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+      <td>${a.loggedInAt ? '<span class="status formed">済</span>' : a.checkedInAt ? '<span class="status waiting">まだ</span>' : '—'}</td>
       <td>${a.number ? '#' + a.number : ''}</td>
       <td>${a.character ? a.character.animal + a.character.item + ' ' + esc(a.character.ja) : ''}</td>
       <td>${a.checkedInAt
-        ? `<button class="btn ghost small" data-qr="${esc(a.id)}">QR</button> <button class="btn ghost small" data-undo="${esc(a.id)}">受付取消</button>`
+        ? `<button class="btn ghost small" data-qr="${esc(a.id)}">QR</button> ${a.loggedInAt ? `<button class="btn ghost small" data-relog="${esc(a.id)}" title="もう一度ID番号でログインできるようにする">ログイン解除</button> ` : ''}<button class="btn ghost small" data-undo="${esc(a.id)}">受付取消</button>`
         : `<button class="btn green small" data-in="${esc(a.id)}">受付する</button>`}</td>
-    </tr>`).join('') || '<tr><td colspan="5" class="muted">該当なし</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">該当なし</td></tr>';
+    $$('#pplList [data-relog]').forEach((b) => (b.onclick = () => confirm('ログイン状態を戻しますか？スクリーンの一覧にもう一度表示され、ID番号でログインし直せるようになります。') && post('/api/admin/reset-login', { attendeeId: b.dataset.relog })));
     $$('#pplList [data-in]').forEach((b) => (b.onclick = () => post('/api/staff/checkin', { attendeeId: b.dataset.in })));
     $$('#pplList [data-undo]').forEach((b) => (b.onclick = () => confirm('受付を取り消しますか？渡したQRは使えなくなり、チームからも外れます。') && post('/api/admin/undo-checkin', { attendeeId: b.dataset.undo })));
     $$('#pplList [data-qr]').forEach((b) => (b.onclick = () => {
@@ -210,6 +213,7 @@
   // ---------- 設定 ----------
   let prog = [];
   let sps = [];
+  let games = [];
   function renderSettings() {
     const s = D.settings;
     $('#sName').value = s.eventName;
@@ -217,6 +221,9 @@
     $('#sVenue').value = s.venue;
     $('#sBingo').value = s.bingoUrl;
     $('#sBingoScr').value = s.bingoScreenUrl;
+    $('#sJoin').value = s.joinUrl || '';
+    games = JSON.parse(JSON.stringify(s.games || []));
+    drawGames();
     prog = JSON.parse(JSON.stringify(s.program));
     sps = JSON.parse(JSON.stringify(s.sponsors));
     drawProg();
@@ -231,6 +238,22 @@
     $$('#progEd input').forEach((el) => (el.oninput = () => { prog[el.dataset.i][el.dataset.k] = el.value; settingsDirty = true; }));
     $$('#progEd [data-del]').forEach((b) => (b.onclick = () => { prog.splice(+b.dataset.del, 1); settingsDirty = true; drawProg(); }));
   }
+  function drawGames() {
+    $('#gameEd').innerHTML = games.map((g, i) => `<div class="game-row">
+      <span class="no">${i + 1}</span>
+      <input data-i="${i}" data-k="ja" value="${esc(g.ja)}" placeholder="名前（例：クリスマスビンゴ）">
+      <input data-i="${i}" data-k="en" value="${esc(g.en)}" placeholder="English (e.g. Christmas Bingo)">
+      <input data-i="${i}" data-k="url" value="${esc(g.url)}" placeholder="https://（参加者用のURL）">
+      <button class="btn ghost small" data-up="${i}" title="上へ" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="btn ghost small" data-down="${i}" title="下へ" ${i === games.length - 1 ? 'disabled' : ''}>↓</button>
+      <button class="btn ghost small" data-del="${i}" title="このゲームを外す">✕</button></div>`).join('') || '<p class="muted">まだありません</p>';
+    $$('#gameEd input').forEach((el) => (el.oninput = () => { games[el.dataset.i][el.dataset.k] = el.value; settingsDirty = true; }));
+    const swap = (i, j) => { [games[i], games[j]] = [games[j], games[i]]; settingsDirty = true; drawGames(); };
+    $$('#gameEd [data-up]').forEach((b) => (b.onclick = () => swap(+b.dataset.up, +b.dataset.up - 1)));
+    $$('#gameEd [data-down]').forEach((b) => (b.onclick = () => swap(+b.dataset.down, +b.dataset.down + 1)));
+    $$('#gameEd [data-del]').forEach((b) => (b.onclick = () => { games.splice(+b.dataset.del, 1); settingsDirty = true; drawGames(); }));
+  }
+  $('#gameAdd').onclick = () => { games.push({ ja: '', en: '', url: '' }); settingsDirty = true; drawGames(); };
   function drawSp() {
     $('#spEd').innerHTML = sps.map((s, i) => `<div class="sp-row">
       <input data-i="${i}" data-k="name" value="${esc(s.name)}" placeholder="社名">
@@ -251,13 +274,13 @@
       } catch (e) { alert('ロゴを送れませんでした（PNG・JPEG・WebP・SVG、3MBまで）'); }
     }));
   }
-  ['#sName', '#sDate', '#sVenue', '#sBingo', '#sBingoScr'].forEach((s) => ($(s).oninput = () => (settingsDirty = true)));
+  ['#sName', '#sDate', '#sVenue', '#sBingoScr', '#sJoin'].forEach((s) => ($(s).oninput = () => (settingsDirty = true)));
   $('#progAdd').onclick = () => { prog.push({ time: '', ja: '', en: '' }); settingsDirty = true; drawProg(); };
   $('#spAdd').onclick = () => { sps.push({ name: '', url: '', logo: '' }); settingsDirty = true; drawSp(); };
   $('#saveSettings').onclick = async () => {
     const r = await post('/api/admin/settings', {
       eventName: $('#sName').value, date: $('#sDate').value, venue: $('#sVenue').value,
-      bingoUrl: $('#sBingo').value, bingoScreenUrl: $('#sBingoScr').value, program: prog, sponsors: sps,
+      bingoUrl: $('#sBingo').value, bingoScreenUrl: $('#sBingoScr').value, joinUrl: $('#sJoin').value, games, program: prog, sponsors: sps,
     });
     if (r) { settingsDirty = false; $('#settingsMsg').innerHTML = '<div class="msg ok">保存しました。参加者の画面にもすぐ反映されます</div>'; }
   };

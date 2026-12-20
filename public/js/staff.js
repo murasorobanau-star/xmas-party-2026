@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const { store, api, live, netBar, snow, qrSVG, esc, $, charHTML } = App;
+  const { store, api, live, netBar, snow, qrSVG, esc, $, $$, charHTML } = App;
   snow(14);
   let key = store.get('staffKey');
   const H = () => ({ 'X-Key': key });
@@ -136,8 +136,10 @@
     } catch (e) { handleErr(e); }
   }
 
+  let current = null;
   function showResult(r) {
     const a = r.attendee;
+    current = a;
     stopCam();
     $('#candidates').innerHTML = '';
     $('#scanCard').classList.add('hidden');
@@ -147,10 +149,20 @@
     if (a.cancelled) msg += '<div class="msg err">このチケットはキャンセル扱いです。運営代表者に確認してください</div>';
     $('#resultMsg').innerHTML = msg;
     $('#rName').textContent = a.name + ' 様';
+    // 注文CSVの2人目以降（名前が「同伴」）は、その場で名前を聞いて入れる
+    const companion = /同伴/.test(a.lastName || '') || (!a.firstName && !a.lastName);
+    $('#renameForm').classList.toggle('hidden', !companion);
+    if (companion) { $('#rnFirst').value = ''; $('#rnLast').value = ''; }
     $('#rChar').innerHTML = charHTML(a.character);
-    $('#rNum').innerHTML = `<small>マイ番号</small>#${a.number}`;
+    $('#rNum').innerHTML = `<small>ID番号（マイ番号）</small>#${a.number}`;
     $('#rQR').innerHTML = qrSVG(a.loginUrl);
     $('#rUrl').textContent = a.loginUrl;
+    const mates = a.pendingMates || [];
+    $('#mates').innerHTML = mates.length
+      ? `<div class="msg warn">同じ注文で、まだ受付していない方が ${mates.length} 人います。一緒に来ていれば、続けて受付してください。</div>` +
+        mates.map((m) => `<button class="pick" data-mate="${esc(m.id)}"><b>${esc(m.name)}</b> を受付する ▶</button>`).join('')
+      : '';
+    $$('#mates [data-mate]').forEach((b) => (b.onclick = () => checkin(b.dataset.mate)));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -167,6 +179,22 @@
     $('#q').value = '';
     lastCode = '';
     startCam();
+  };
+  $('#renameForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!current) return;
+    const firstName = $('#rnFirst').value.trim();
+    const lastName = $('#rnLast').value.trim();
+    if (!firstName && !lastName) return;
+    try {
+      const r = await api('/api/staff/rename', { method: 'POST', headers: H(), body: { attendeeId: current.id, firstName, lastName } });
+      current = r.attendee;
+      $('#rName').textContent = r.attendee.name + ' 様';
+      $('#renameForm').classList.add('hidden');
+    } catch (err) {
+      if (err.status === 401) return handleErr(err);
+      alert('名前を保存できませんでした。もう一度試してください');
+    }
   };
   $('#codeForm').onsubmit = (e) => { e.preventDefault(); const v = $('#code').value.trim(); if (v) lookup(v); };
   $('#searchForm').onsubmit = async (e) => {
