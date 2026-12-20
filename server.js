@@ -253,7 +253,8 @@ function tooMany(req) {
   const hits = (loginHits.get(ip) || []).filter((t) => now - t < 60000);
   hits.push(now);
   loginHits.set(ip, hits);
-  return hits.length > 10;
+  // 会場では200人近くが同じWi-Fi（同じIP）からログインするので、上限は多めにする
+  return hits.length > 300;
 }
 
 // 会場の共通QR → 参加者ページで、受付で伝えたID番号を入れてログインする
