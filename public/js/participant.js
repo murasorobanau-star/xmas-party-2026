@@ -202,10 +202,26 @@
       ? games.map((g, i) => {
           const main = lang === 'en' ? g.en || g.ja : g.ja || g.en;
           const sub = lang === 'en' ? (g.en && g.ja !== g.en ? g.ja : '') : (g.ja && g.en !== g.ja ? g.en : '');
-          return `<li><a href="${esc(g.href)}" target="_blank" rel="noopener"><span class="no">${i + 1}</span><span class="nm">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="go">${esc(t('gamesOpen'))} ›</span></a></li>`;
+          return `<li><a href="${esc(g.href)}" data-base="${esc(g.href)}" target="_blank" rel="noopener"><span class="no">${i + 1}</span><span class="nm">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="go">${esc(t('gamesOpen'))} ›</span></a></li>`;
         }).join('')
       : `<li><div class="msg warn">${esc(t('gamesSoon'))}</div></li>`;
   }
+
+  // GAMES：開くときに名前とID番号をゲームへ渡す（#name=…&id=… の形。サーバーのログには残らない）
+  function gameHref(u) {
+    if (!me) return u;
+    const nm = /[^\x00-\x7F]/.test((me.lastName || '') + (me.firstName || ''))
+      ? `${me.lastName || ''} ${me.firstName || ''}`.trim()
+      : `${me.firstName || ''} ${me.lastName || ''}`.trim();
+    const q = new URLSearchParams();
+    if (nm) q.set('name', nm);
+    if (me.number != null && me.number !== '') q.set('id', String(me.number));
+    return u.split('#')[0] + '#' + q.toString();
+  }
+  $('#gameList').addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (a && a.dataset.base) a.href = gameHref(a.dataset.base);
+  });
 
   $$('#tabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.go; store.set('tab', tab); render(); window.scrollTo(0, 0); }));
 
