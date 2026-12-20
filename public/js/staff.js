@@ -154,7 +154,7 @@
     $('#renameForm').classList.toggle('hidden', !companion);
     if (companion) { $('#rnFirst').value = ''; $('#rnLast').value = ''; }
     $('#rChar').innerHTML = charHTML(a.character);
-    $('#rNum').innerHTML = `<small>ID番号（マイ番号）</small>#${a.number}`;
+    $('#rNum').innerHTML = `<small>ID番号</small>#${a.number}`;
     $('#rQR').innerHTML = qrSVG(a.loginUrl);
     $('#rUrl').textContent = a.loginUrl;
     const mates = a.pendingMates || [];

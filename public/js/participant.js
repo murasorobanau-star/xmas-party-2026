@@ -19,7 +19,7 @@
       email: 'メールアドレス',
       loginBtn: '入る',
       yourChar: 'あなたのキャラクター',
-      myNumber: 'マイ番号',
+      myNumber: 'ID番号',
       program: 'プログラム',
       sponsors: 'スポンサー',
       sponsorsThanks: 'ご協賛ありがとうございます！',
@@ -33,14 +33,14 @@
       waitingTitle: 'パートナーを待っています',
       waitingBody: 'あなたのパートナーはまだ受付していません。到着したら、ここに表示されます。そのまま待っていてください。',
       searchTitle: 'お相手を探しましょう',
-      searchBody: '会場で、あなたと同じキャラクターの画面を持っている人を探してください。見つけたら、その人の「マイ番号」を入力します。',
+      searchBody: '会場で、あなたと同じキャラクターの画面を持っている人を探してください。見つけたら、その人の「ID番号」を入力します。',
       searchBody3: 'あなたのチームは3人です。2人とも見つけて、それぞれの番号を入力してください。',
-      partnerNum: 'パートナーのマイ番号',
+      partnerNum: 'パートナーのID番号',
       check: '確認',
       formedTitle: 'チーム結成おめでとうございます',
       formedBody: (names) => `${names} さんとチームになりました。パーティーを楽しんでください！`,
       partialBody: (names) => `${names} さんと確認できました。残りのメンバーも探しましょう！`,
-      eWrong: '番号が違います。相手のマイ番号をもう一度確認してください。',
+      eWrong: '番号が違います。相手のID番号をもう一度確認してください。',
       eSelf: 'それはあなたの番号です。パートナーの番号を入力してください。',
       eNotArrived: 'あなたのパートナーはまだ到着していません。',
       eLocked: (s) => `間違いが続いたので、${s}秒後にもう一度試してください。`,
@@ -68,7 +68,7 @@
       email: 'Email',
       loginBtn: 'Enter',
       yourChar: 'Your character',
-      myNumber: 'My number',
+      myNumber: 'ID number',
       program: 'Program',
       sponsors: 'Sponsors',
       sponsorsThanks: 'Thank you to our sponsors!',
@@ -82,7 +82,7 @@
       waitingTitle: 'Waiting for your partner',
       waitingBody: 'Your partner has not checked in yet. They will show up here when they arrive. Please hold on.',
       searchTitle: 'Find your match',
-      searchBody: 'Look around the venue for someone with the same character on their screen. When you find them, enter their “My number”.',
+      searchBody: 'Look around the venue for someone with the same character on their screen. When you find them, enter their ID number.',
       searchBody3: 'Your team has 3 members. Find both of them and enter each of their numbers.',
       partnerNum: 'Partner’s number',
       check: 'Check',
@@ -158,7 +158,7 @@
       : `${me.firstName || ''} ${me.lastName || ''}`.trim();
     $('#myName').innerHTML = `${esc(t('myName', nm))}<small>ID #${esc(me.number)}</small>`;
     $('#myChar').innerHTML = charHTML(me.character, lang);
-    $('#myNum').innerHTML = `<small>My Number · <b>${esc(t('myNumber'))}</b></small>${esc(me.number)}`;
+    $('#myNum').innerHTML = `<small>Your ID · <b>${esc(t('myNumber'))}</b></small>${esc(me.number)}`;
     const tm = me.team;
     const box = $('#teamCard');
     if (!tm) { box.innerHTML = ''; return; }

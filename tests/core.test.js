@@ -226,3 +226,16 @@ test('同行者の名前は、CSVを取り込み直しても消えない', () =>
   core.importRecords(S, readAttendees(csv).records);
   assert.strictEqual(core.fullName(S.attendees[mate.id]), '増田 花');
 });
+
+test('ログイン解除：前のスマホのログインは使えなくなり、ID番号で入り直せる', () => {
+  const S = core.emptyState();
+  core.importRecords(S, [{ barcode: 'R1', firstName: 'Rae', lastName: 'R', email: 'r@x.com', orderNo: '7' }], 1e12);
+  const [a] = Object.values(S.attendees);
+  core.checkIn(S, a.id, { now: 1e12 });
+  assert.equal(core.loginById(S, String(a.number)).ok, true);
+  const old = a.token;
+  core.resetLogin(S, a.id);
+  assert.notEqual(a.token, old);
+  assert.equal(a.loggedInAt, null);
+  assert.equal(core.loginById(S, String(a.number)).ok, true);
+});
