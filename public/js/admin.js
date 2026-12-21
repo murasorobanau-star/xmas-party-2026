@@ -1,6 +1,14 @@
 'use strict';
 (function () {
   const { store, api, live, netBar, qrSVG, esc, $, $$ } = App;
+  // 入力不要のリンク：/admin#key=管理パスワード&bingo=ビンゴの管理パスワード
+  // （# の後ろはサーバーに送られない。読み取ったらアドレスバーから消す）
+  {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.get('key')) store.set('adminKey', p.get('key').trim());
+    if (p.get('bingo')) store.set('bingoKey', p.get('bingo').trim());
+    if (p.has('key') || p.has('bingo')) history.replaceState(null, '', location.pathname + location.search);
+  }
   let key = store.get('adminKey');
   const H = () => ({ 'X-Key': key });
   let D = null; // /api/admin/state
@@ -169,11 +177,13 @@
   }
   function renderGamesTab() {
     const bingoAdmin = trimSlash(D.settings.bingoUrl) ? trimSlash(D.settings.bingoUrl) + '/admin' : '';
+    const bingoKey = store.get('bingoKey');
+    const bingoFrameUrl = bingoAdmin && bingoKey ? bingoAdmin + '#key=' + encodeURIComponent(bingoKey) : bingoAdmin;
     $('#gBingoOpen').href = bingoAdmin || '#';
     $('#gBingoScr').classList.toggle('on', D.screen.mode === 'bingo');
     const fr = $('#gBingoFrame');
     // 開いたときだけ読み込む（毎回読み込み直すと操作が途切れるので、URLが変わったときだけ）
-    if (view === 'games' && bingoAdmin && fr.dataset.src !== bingoAdmin) { fr.dataset.src = bingoAdmin; fr.src = bingoAdmin; }
+    if (view === 'games' && bingoAdmin && fr.dataset.src !== bingoFrameUrl) { fr.dataset.src = bingoFrameUrl; fr.src = bingoFrameUrl; }
     // ほかのゲーム（ゲームショーなど）の司会画面も、ここに埋め込む。並びや中身が変わったときだけ作り直す
     const others = (D.settings.games || []).filter((g) => trimSlash(g.url) !== trimSlash(D.settings.bingoUrl))
       .map((g) => ({ name: g.ja || g.en || g.url, host: hostOf(g) }));

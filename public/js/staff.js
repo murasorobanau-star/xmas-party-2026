@@ -2,6 +2,11 @@
 (function () {
   const { store, api, live, netBar, snow, qrSVG, esc, $, $$, charHTML } = App;
   snow(14);
+  // 入力不要のリンク：/staff#key=スタッフ用パスワード（読み取ったらアドレスバーから消す）
+  {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.get('key')) { store.set('staffKey', p.get('key').trim()); history.replaceState(null, '', location.pathname + location.search); }
+  }
   let key = store.get('staffKey');
   const H = () => ({ 'X-Key': key });
 
