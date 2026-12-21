@@ -49,6 +49,10 @@
   .spg .s { background: var(--paper); color: var(--ink); width: calc(19 * var(--u)); height: calc(12 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(1 * var(--u)); gap: 1vh; border: 1px solid var(--gold); box-shadow: inset 0 0 0 calc(.4 * var(--u)) var(--paper), inset 0 0 0 calc(calc(.4 * var(--u)) + 1px) rgba(184,149,90,.4); }
   .spg .s img { max-width: 85%; max-height: 62%; object-fit: contain; }
   .spg .s b { font-size: calc(1.3 * var(--u)); letter-spacing: .06em; }
+  .spg.many { display: grid; grid-template-columns: repeat(6, 1fr); gap: calc(1.2 * var(--u)); max-width: calc(110 * var(--u)); margin: 0 auto; }
+  .spg.many .s.v { width: auto; height: auto; padding: 0; gap: 0; overflow: hidden; }
+  .spg.many .s.v img { max-width: none; max-height: none; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .spg.many .s.v b { padding: calc(.6 * var(--u)) calc(.4 * var(--u)); font-size: calc(1.1 * var(--u)); line-height: 1.2; text-align: center; }
   .bingo { position: fixed; inset: 0; z-index: 3; border: 0; width: 100vw; height: 100vh; background: #000; }
   .msgtxt { font-family: var(--serif-ja); font-size: calc(5 * var(--u)); font-weight: 700; line-height: 1.5; white-space: pre-wrap; letter-spacing: .08em; }
   .foot { position: fixed; bottom: 4vh; left: 0; right: 0; text-align: center; font-family: var(--serif-en); letter-spacing: .4em; text-transform: uppercase; font-size: calc(1 * var(--u)); color: var(--gold-l); opacity: .7; z-index: 2; }

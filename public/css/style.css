@@ -208,3 +208,10 @@ h1 .jsub, h2 .jsub { font-size: .62em; margin-top: 4px; }
 .btn .jsub { font-size: .7em; opacity: .85; margin-top: 1px; }
 .kicker .jsub { display: none; }
 .msg .jsub { font-size: .85em; }
+
+/* スポンサー動画：ロゴ入りのサムネイル＋会社名 */
+.spitem { margin: 0; }
+.spitem figcaption { text-align: center; font-weight: 700; letter-spacing: .04em; margin: 8px 0 4px; font-size: 1.05rem; }
+.spcover { position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: #0b1d17; cursor: pointer; display: block; }
+.spcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.spplay { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; font-size: 26px; border: 2px solid rgba(255,255,255,.85); padding-left: 4px; }

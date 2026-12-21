@@ -35,7 +35,7 @@ try {
   S = { ...base, ...saved, settings: { ...base.settings, ...saved.settings }, screen: { ...base.screen, ...saved.screen } };
   // 以前の保存データでプログラムやスポンサー動画が空なら、用意してある内容を使う
   if (!Array.isArray(S.settings.program) || !S.settings.program.length) S.settings.program = base.settings.program;
-  if (!Array.isArray(S.settings.sponsorVideos)) S.settings.sponsorVideos = base.settings.sponsorVideos;
+  S.settings.sponsorVideos = Array.isArray(S.settings.sponsorVideos) ? core.normVideos(S.settings.sponsorVideos, base.settings.sponsorVideos) : base.settings.sponsorVideos;
   console.log(`状態を復元しました（参加者 ${Object.keys(S.attendees).length} 人 / チーム ${Object.keys(S.teams).length}）`);
 } catch {}
 
@@ -122,7 +122,7 @@ function publicView() {
     joinUrl: st.joinUrl || PUBLIC_URL,
     program: st.program,
     sponsors: st.sponsors,
-    sponsorVideos: (st.sponsorVideos || []).filter(Boolean),
+    sponsorVideos: core.normVideos(st.sponsorVideos, DEFAULT_SETTINGS.sponsorVideos),
     stats: core.stats(S),
     screen: S.screen,
   };
@@ -437,7 +437,7 @@ on('POST', '/api/admin/settings', 'admin', async (req, res) => {
     st.games = b.games.slice(0, 30).map((g) => ({ ja: String(g.ja || '').trim(), en: String(g.en || '').trim(), url: String(g.url || '').trim(), host: String(g.host || '').trim() })).filter((g) => g.ja || g.en || g.url);
   }
   if (Array.isArray(b.sponsorVideos)) {
-    st.sponsorVideos = b.sponsorVideos.slice(0, 60).map((u) => String(u || '').trim()).filter((u) => /^https:\/\//.test(u));
+    st.sponsorVideos = core.normVideos(b.sponsorVideos, DEFAULT_SETTINGS.sponsorVideos);
   }
   if (Array.isArray(b.sponsors)) {
     st.sponsors = b.sponsors.slice(0, 50).map((s) => ({ name: String(s.name || ''), logo: String(s.logo || ''), url: String(s.url || ''), tier: String(s.tier || '') }));

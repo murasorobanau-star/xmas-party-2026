@@ -75,8 +75,13 @@
         <ul class="prog">${pl.map((p) => `<li><span class="tm">${esc(p.time)}</span><span>${esc(p.en || p.ja)}${p.en && p.ja ? `<span class="ja">${esc(p.ja)}</span>` : ''}</span></li>`).join('') || '<li>Coming soon</li>'}</ul></section>`;
     } else if (m === 'sponsors') {
       const sp = pub.sponsors || [];
+      const vids = (pub.sponsorVideos || []).filter((v) => v && v.name);
+      const thumb = (u) => { const m = String(u).match(/(?:file\/d\/|id=)([\w-]{10,})/); return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w480` : ''; };
+      const cards = sp.length
+        ? sp.map((s) => `<div class="s">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : ''}<b>${esc(s.name)}</b></div>`).join('')
+        : vids.map((v) => `<div class="s v">${thumb(v.url) ? `<img src="${esc(thumb(v.url))}" alt="" referrerpolicy="no-referrer">` : ''}<b>${esc(v.name)}</b></div>`).join('');
       st.innerHTML = `<section><div class="kick">With Gratitude</div><h2 class="h">Our Sponsors<small>ご協賛いただいた皆さま</small></h2>
-        <div class="spg">${sp.map((s) => `<div class="s">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : ''}<b>${esc(s.name)}</b></div>`).join('') || '<p class="sub">Coming soon</p>'}</div></section>`;
+        <div class="spg${sp.length ? '' : ' many'}">${cards || '<p class="sub">Coming soon</p>'}</div></section>`;
     } else if (m === 'bingo') {
       const u = safeUrl(pub.bingoScreenUrl);
       st.innerHTML = u

@@ -293,7 +293,7 @@
     drawGames();
     prog = JSON.parse(JSON.stringify(s.program));
     sps = JSON.parse(JSON.stringify(s.sponsors));
-    $('#sVideos').value = (s.sponsorVideos || []).join('\n');
+    $('#sVideos').value = (s.sponsorVideos || []).map((v) => (typeof v === 'string' ? v : (v.name ? v.name + ' | ' : '') + v.url)).join('\n');
     drawProg();
     drawSp();
   }

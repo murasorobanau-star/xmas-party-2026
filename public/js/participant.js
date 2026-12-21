@@ -248,17 +248,25 @@
           const inner = `${s.logo ? `<img src="${esc(s.logo)}" alt="" loading="lazy">` : `<span class="ph">${esc((s.name || '?').slice(0, 1))}</span>`}<b>${esc(s.name)}</b>`;
           return href ? `<a class="sponsor" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="sponsor">${inner}</div>`;
         }).join('')
-      : `<p class="muted">${tt('noSponsors')}</p>`;
+      : (pub.sponsorVideos || []).length ? '' : `<p class="muted">${tt('noSponsors')}</p>`;
     // スポンサー動画：最初は「再生する」ボタンだけ並べ、押した動画だけ読み込む（18本を一度に読み込まない）
-    const vids = (pub.sponsorVideos || []).map((u) => {
+    const vids = (pub.sponsorVideos || []).map((v) => {
+      const u = typeof v === 'string' ? v : v.url;
+      const name = typeof v === 'string' ? '' : v.name || '';
       const m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
-      return m ? { kind: 'drive', src: `https://drive.google.com/file/d/${m[1]}/preview` } : safeUrl(u) ? { kind: 'mp4', src: safeUrl(u) } : null;
+      // Google ドライブの動画は、サムネイル（ロゴ入りの1コマ）を表紙にする
+      return m ? { kind: 'drive', name, src: `https://drive.google.com/file/d/${m[1]}/preview`, thumb: `https://drive.google.com/thumbnail?id=${m[1]}&sz=w640` }
+        : safeUrl(u) ? { kind: 'mp4', name, src: safeUrl(u), thumb: '' } : null;
     }).filter(Boolean);
     $('#spVidCard').classList.toggle('hidden', !vids.length);
     const vkey = JSON.stringify(vids);
     if ($('#spVids').dataset.key !== vkey) {
       $('#spVids').dataset.key = vkey;
-      $('#spVids').innerHTML = vids.map((v, i) => `<div class="spv"><button class="btn ghost" data-v="${i}">▶ ${tt('spPlay')} <small>${i + 1}</small></button></div>`).join('');
+      $('#spVids').innerHTML = vids.map((v, i) => `<figure class="spitem">
+          <div class="spv"><button class="spcover" data-v="${i}" aria-label="${esc((v.name || 'Sponsor ' + (i + 1)) + ' — ' + t('spPlay'))}">
+            ${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
+            <span class="spplay">▶</span></button></div>
+          ${v.name ? `<figcaption>${esc(v.name)}</figcaption>` : ''}</figure>`).join('');
       $$('#spVids [data-v]').forEach((b) => (b.onclick = () => {
         const v = vids[+b.dataset.v];
         b.parentElement.innerHTML = v.kind === 'drive'
