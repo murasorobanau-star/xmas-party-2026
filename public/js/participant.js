@@ -8,6 +8,12 @@
     ja: {
       welcomeTitle: 'ようこそ！',
       welcomeBody: '受付でチケットのQRコードを見せてください。受付が済むと、会場のスクリーンにあなたの名前とID番号が表示されます。',
+      regTitle: 'お名前を入力してください',
+      regBody: '入力したお名前は、ゲームの発表などでスクリーンに表示されます。ニックネームでもかまいません。',
+      regLabel: 'お名前',
+      regPh: '例：山田 太郎',
+      regBtn: '登録する',
+      eNameReq: 'お名前を入れてください。',
       idTitle: 'ID番号を入力してください',
       idBody: '受付で伝えられた番号（スクリーンの、あなたの名前の横の番号）を入れて「入る」を押してください。',
       idLabel: 'ID番号',
@@ -57,6 +63,12 @@
     en: {
       welcomeTitle: 'Welcome!',
       welcomeBody: 'Show your ticket QR code at reception. Once you are checked in, your name and ID number will appear on the venue screen.',
+      regTitle: 'Enter your name',
+      regBody: 'Your name will appear on the big screen, for example when game winners are announced. A nickname is fine.',
+      regLabel: 'Your name',
+      regPh: 'e.g. Taro',
+      regBtn: 'Join',
+      eNameReq: 'Please enter your name.',
       idTitle: 'Enter your ID number',
       idBody: 'Enter the number given at reception (shown next to your name on the screen), then tap “Enter”.',
       idLabel: 'ID number',
@@ -128,6 +140,7 @@
     document.documentElement.lang = lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $$('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
+    $$('[data-t-ph]').forEach((el) => { el.placeholder = t(el.dataset.tPh); });
     $('#langBtn').textContent = lang === 'ja' ? 'English' : '日本語';
     render();
   }
@@ -260,7 +273,25 @@
     render();
   }
 
-  $('#idForm').onsubmit = async (e) => {
+  $('#regForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const box = $('#regMsg');
+    box.innerHTML = '';
+    const v = $('#regName').value.trim();
+    if (!v) { box.innerHTML = `<div class="msg err">${esc(t('eNameReq'))}</div>`; return; }
+    const btn = e.target.querySelector('button');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/register', { method: 'POST', body: { name: v } });
+      login(r.token);
+    } catch (err) {
+      const map = { name_required: 'eNameReq', too_many: 'eTooMany' };
+      box.innerHTML = `<div class="msg err">${esc(t(map[err.data && err.data.error] || 'eNet'))}</div>`;
+    }
+    btn.disabled = false;
+  };
+
+  if ($('#idForm')) $('#idForm').onsubmit = async (e) => {
     e.preventDefault();
     const box = $('#idMsg');
     box.innerHTML = '';

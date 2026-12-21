@@ -257,7 +257,17 @@ function tooMany(req) {
   return hits.length > 300;
 }
 
-// 会場の共通QR → 参加者ページで、受付で伝えたID番号を入れてログインする
+// 会場の共通QR → 参加者ページで、自分で名前を入れて登録する（受付なし）
+on('POST', '/api/register', null, async (req, res) => {
+  if (tooMany(req)) return json(res, 429, { error: 'too_many' });
+  const { name } = await readJSON(req);
+  const r = core.selfRegister(S, { name });
+  if (!r.ok) return json(res, 400, r);
+  changed();
+  json(res, 200, { token: r.attendee.token, me: core.meView(S, r.attendee) });
+});
+
+// （以前の流れ）受付で伝えたID番号を入れてログインする
 on('POST', '/api/login-id', null, async (req, res) => {
   if (tooMany(req)) return json(res, 429, { error: 'too_many' });
   const { number } = await readJSON(req);

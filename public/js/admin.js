@@ -127,16 +127,21 @@
       .sort((a, b) => (b.checkedInAt || 0) - (a.checkedInAt || 0) || a.name.localeCompare(b.name));
     $('#pplList').innerHTML = list.slice(0, 400).map((a) => `<tr>
       <td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.email)} ${a.orderNo ? '・' + esc(a.orderNo) : ''}</span>
-        ${a.cancelled ? '<span class="status waiting">キャンセル</span>' : ''}${a.inLatestImport === false ? '<span class="status waiting">最新CSVに無い</span>' : ''}${a.source === 'manual' ? '<span class="chip">当日追加</span>' : ''}</td>
+        ${a.cancelled ? '<span class="status waiting">キャンセル</span>' : ''}${a.inLatestImport === false ? '<span class="status waiting">最新CSVに無い</span>' : ''}${a.source === 'manual' ? '<span class="chip">当日追加</span>' : ''}${a.source === 'self' ? '<span class="chip">セルフ登録</span>' : ''}</td>
       <td>${a.checkedInAt ? new Date(a.checkedInAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
       <td>${a.loggedInAt ? '<span class="status formed">済</span>' : a.checkedInAt ? '<span class="status waiting">まだ</span>' : '—'}</td>
       <td>${a.number ? '#' + a.number : ''}</td>
       <td>${a.character ? a.character.animal + a.character.item + ' ' + esc(a.character.ja) : ''}</td>
       <td>${a.checkedInAt
-        ? `<button class="btn ghost small" data-qr="${esc(a.id)}">QR</button> ${a.loggedInAt ? `<button class="btn ghost small" data-relog="${esc(a.id)}" title="もう一度ID番号でログインできるようにする">ログイン解除</button> ` : ''}<button class="btn ghost small" data-undo="${esc(a.id)}">受付取消</button>`
+        ? `<button class="btn ghost small" data-qr="${esc(a.id)}">QR</button> <button class="btn ghost small" data-ren="${esc(a.id)}">名前</button> ${a.loggedInAt ? `<button class="btn ghost small" data-relog="${esc(a.id)}" title="もう一度ID番号でログインできるようにする">ログイン解除</button> ` : ''}<button class="btn ghost small" data-undo="${esc(a.id)}">受付取消</button>`
         : `<button class="btn green small" data-in="${esc(a.id)}">受付する</button>`}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="muted">該当なし</td></tr>';
     $$('#pplList [data-relog]').forEach((b) => (b.onclick = () => confirm('ログイン状態を戻しますか？スクリーンの一覧にもう一度表示され、ID番号でログインし直せるようになります。') && post('/api/admin/reset-login', { attendeeId: b.dataset.relog })));
+    $$('#pplList [data-ren]').forEach((b) => (b.onclick = () => {
+      const a = D.attendees.find((x) => x.id === b.dataset.ren);
+      const v = prompt('新しい名前（スクリーンやゲームに出る名前）', a.name);
+      if (v && v.trim() && v.trim() !== a.name) post('/api/staff/rename', { attendeeId: a.id, firstName: v.trim(), lastName: '' });
+    }));
     $$('#pplList [data-in]').forEach((b) => (b.onclick = () => post('/api/staff/checkin', { attendeeId: b.dataset.in })));
     $$('#pplList [data-undo]').forEach((b) => (b.onclick = () => confirm('受付を取り消しますか？渡したQRは使えなくなり、チームからも外れます。') && post('/api/admin/undo-checkin', { attendeeId: b.dataset.undo })));
     $$('#pplList [data-qr]').forEach((b) => (b.onclick = () => {

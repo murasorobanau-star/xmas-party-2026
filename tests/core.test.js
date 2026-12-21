@@ -239,3 +239,20 @@ test('ログイン解除：前のスマホのログインは使えなくなり�
   assert.equal(a.loggedInAt, null);
   assert.equal(core.loginById(S, String(a.number)).ok, true);
 });
+
+test('セルフ登録：名前だけで登録でき、ID番号・キャラクター・ログイン済みになる', () => {
+  const S = core.emptyState();
+  const r = core.selfRegister(S, { name: '  山田\n太郎  ' }, { now: 1e12 });
+  assert.equal(r.ok, true);
+  const a = r.attendee;
+  assert.equal(a.firstName, '山田 太郎');
+  assert.ok(a.number && a.token && a.teamId && a.checkedInAt && a.loggedInAt);
+  assert.equal(a.source, 'self');
+  assert.equal(core.stats(S).loggedIn, 1);
+  assert.equal(core.selfRegister(S, { name: '   ' }).ok, false);
+  // 200人登録しても、ID番号が重ならない
+  for (let i = 0; i < 200; i++) core.selfRegister(S, { name: 'Guest ' + i });
+  const nums = Object.values(S.attendees).map((x) => x.number);
+  assert.equal(new Set(nums).size, nums.length);
+  assert.equal(core.stats(S).loggedIn, 201);
+});

@@ -73,6 +73,12 @@
   .ck .nm b { flex: none; font-family: var(--serif-en); color: #f6dc9a; font-size: calc(2.3 * var(--u)); letter-spacing: .06em; }
   .ck .nm.new { animation: newname 2.4s ease; }
   @keyframes newname { 0%, 40% { background: rgba(226,203,147,.3); } 100% { background: transparent; } }
+  .ck .regside { align-items: center; justify-content: center; text-align: center; gap: 2vh; }
+  .ck .regnum { font-family: var(--serif-en); line-height: 1; color: var(--ivory); }
+  .ck .regnum b { font-size: calc(16 * var(--u)); font-weight: 500; }
+  .ck .regnum span { font-family: var(--serif-ja); font-size: calc(3 * var(--u)); margin-left: calc(.8 * var(--u)); color: var(--gold-l); }
+  .ck .regsub { font-family: var(--serif-ja); font-size: calc(2 * var(--u)); letter-spacing: .1em; }
+  .ck .regsub small { display: block; font-family: var(--serif-en); font-style: italic; font-size: .7em; color: var(--gold-l); margin-top: 1vh; letter-spacing: .04em; }
   .ck .empty { font-family: var(--serif-ja); font-size: calc(1.8 * var(--u)); opacity: .8; text-align: center; margin-top: 10vh; }
   .ck .scroller.moving { animation: scrollup linear infinite; }
   @keyframes scrollup { 0%, 8% { transform: translateY(0); } 92%, 100% { transform: translateY(var(--dist)); } }

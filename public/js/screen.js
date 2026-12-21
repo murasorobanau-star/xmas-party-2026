@@ -39,18 +39,18 @@
       const url = joinUrl();
       st.innerHTML = `<section><div class="ck${strip ? ' withsp' : ''}">
         <div class="qrside">
-          <div class="kick">Scan to sign in · ログインはこちら</div>
+          <div class="kick">Scan to join · 参加はこちら</div>
           <div class="qrw" style="margin-top:2.5vh">${qrSVG(url)}</div>
           <div class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
           <ol class="steps">
             <li><b>1</b>QRコードを読み取る<small>Scan the QR code</small></li>
-            <li><b>2</b>右の一覧から自分の名前を探す<small>Find your name on the list</small></li>
-            <li><b>3</b>名前の横のID番号を入力<small>Enter the ID number next to your name</small></li>
+            <li><b>2</b>お名前を入れて「登録する」<small>Enter your name and tap “Join”</small></li>
           </ol>
         </div>
-        <div class="listside">
-          <div class="lh"><h2>受付済みの皆さま<small>Checked in — please sign in</small></h2><div class="cnt"><b id="ckCnt">0</b> 名 waiting</div></div>
-          <div class="viewport" id="ckView"><div class="scroller" id="ckScroll"><div class="names" id="ckNames"></div></div></div>
+        <div class="listside regside">
+          <div class="kick">Registered · 登録済み</div>
+          <div class="regnum"><b id="ckCnt">0</b><span>名</span></div>
+          <div class="regsub">のお客さまが登録しました<small>guests have joined</small></div>
         </div>
       </div></section>`;
       seenNums = null;
@@ -92,8 +92,10 @@
     return u || location.origin + '/';
   }
 
-  // 受付済み・未ログインの一覧。ログインした人は自動で消える。入りきらないときはゆっくり上下にスクロール
+  // 受付なしの流れ：スクリーンには「何人登録したか」だけを出す
   function updateArrivals() {
+    const cnt = document.getElementById('ckCnt');
+    if (cnt && pub && pub.stats) cnt.textContent = pub.stats.loggedIn;
     const box = document.getElementById('ckNames');
     if (!box) return;
     const prev = seenNums;

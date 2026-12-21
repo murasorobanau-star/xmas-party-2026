@@ -51,14 +51,14 @@
   <!-- 未ログイン -->
   <section id="welcome" class="hidden">
     <div class="card idcard">
-      <p class="kicker">Your ID Number</p>
-      <h2 data-t="idTitle"></h2>
-      <p class="muted" data-t="idBody"></p>
-      <form id="idForm" class="partner-form">
-        <input id="idNum" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="000" autocomplete="off" data-t-aria="idLabel">
-        <button class="btn green" data-t="loginBtn"></button>
+      <p class="kicker">Your Name</p>
+      <h2 data-t="regTitle"></h2>
+      <p class="muted" data-t="regBody"></p>
+      <form id="regForm" class="partner-form">
+        <input id="regName" class="name-input" maxlength="40" autocomplete="name" data-t-aria="regLabel" data-t-ph="regPh">
+        <button class="btn green" data-t="regBtn"></button>
       </form>
-      <div id="idMsg"></div>
+      <div id="regMsg"></div>
     </div>
     <div class="card">
       <div class="hero"><img src="/img/hero.png" alt="" onerror="this.remove();document.getElementById('heroPh').hidden=false"><div class="ph" id="heroPh" hidden>Merry Christmas<small>FROM AUSTRALIA</small></div></div>
@@ -66,7 +66,7 @@
       <h2 data-t="welcomeTitle"></h2>
       <p data-t="welcomeBody"></p>
     </div>
-    <div class="card">
+    <div class="card hidden">
       <p class="kicker">Sign in again</p>
       <h2 data-t="relogin"></h2>
       <p class="muted" data-t="reloginBody"></p>
