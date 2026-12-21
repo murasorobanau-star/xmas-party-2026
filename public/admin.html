@@ -26,7 +26,7 @@
   .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #f2e9d8; margin: 2px 4px 2px 0; font-size: .82rem; }
   .chip.ok { background: #e3f4e8; color: var(--ok); }
   .scroll { max-height: 70vh; overflow: auto; }
-  .game-row { display: grid; gap: 6px; grid-template-columns: 30px 1fr 1fr 1.4fr 40px 40px 40px; margin-bottom: 6px; align-items: center; }
+  .game-row { display: grid; gap: 6px; grid-template-columns: 30px 1fr 1fr 1.4fr 1.4fr 40px 40px 40px; margin-bottom: 6px; align-items: center; }
   .game-row .no { font-weight: 700; text-align: center; }
   @media (max-width: 700px) { .game-row { grid-template-columns: 1fr; } }
   .ed-row { display: grid; gap: 6px; grid-template-columns: 90px 1fr 1fr 40px; margin-bottom: 6px; }
@@ -61,6 +61,7 @@
       <button data-v="teams">チーム</button>
       <button data-v="people">参加者</button>
       <button data-v="screen">スクリーン</button>
+      <button data-v="games">🎮 ゲーム進行</button>
       <button data-v="import">CSV取り込み</button>
       <button data-v="settings">設定</button>
       <button data-v="log">記録</button>
@@ -159,6 +160,24 @@
         <p class="muted">「受付案内」には、参加者共通のQR・受付が済んでまだログインしていない人の名前とID番号（ログインすると自動で消えます）・スポンサーのロゴが出ます。パソコン2台で運用するときは、2台目で同じURLを開き、キーボードの数字キー（7 = 受付案内、4 = スポンサー など）でその画面だけを切り替えられます。</p>
         <label>お知らせの文章</label>
         <div class="row"><input id="scrMsg" class="grow" placeholder="例：まもなく乾杯です！ / Toast in 5 minutes!"><button class="btn small" id="scrMsgBtn">表示する</button></div>
+      </div>
+    </section>
+
+    <!-- ゲーム進行 -->
+    <section data-view="games" class="hidden">
+      <div class="card">
+        <h2>🎲 ビンゴの進行</h2>
+        <p class="muted">下の画面で、ビンゴの開始・抽選（Space キーでも可）・勝者の発表ができます。最初の1回だけ、ビンゴの管理パスワードを入れてください。</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn green" id="gBingoScr">📺 会場スクリーンをビンゴにする</button>
+          <a class="btn ghost" id="gBingoOpen" target="_blank" rel="noopener">別のタブで開く ↗</a>
+        </div>
+        <iframe id="gBingoFrame" title="ビンゴの管理画面" style="width:100%;height:1100px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#06231a"></iframe>
+      </div>
+      <div class="card">
+        <h2>ほかのゲームの司会画面</h2>
+        <p class="muted">「設定」の GAMES に入れたゲームの、司会・管理用の画面を開きます。</p>
+        <ul id="gHostList" style="list-style:none;padding:0;margin:0"></ul>
       </div>
     </section>
 

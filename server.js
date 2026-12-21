@@ -115,7 +115,7 @@ function publicView() {
     // 空のときは、作成済みのビンゴのURLを使う
     bingoUrl: st.bingoUrl || DEFAULT_SETTINGS.bingoUrl,
     bingoScreenUrl: st.bingoScreenUrl || DEFAULT_SETTINGS.bingoScreenUrl,
-    games: (st.games || []).filter((g) => g.url),
+    games: (st.games || []).filter((g) => g.url).map(({ ja, en, url }) => ({ ja, en, url })),
     joinUrl: st.joinUrl || PUBLIC_URL,
     program: st.program,
     sponsors: st.sponsors,
@@ -420,7 +420,7 @@ on('POST', '/api/admin/settings', 'admin', async (req, res) => {
     st.program = b.program.slice(0, 50).map((p) => ({ time: String(p.time || ''), ja: String(p.ja || ''), en: String(p.en || '') }));
   }
   if (Array.isArray(b.games)) {
-    st.games = b.games.slice(0, 30).map((g) => ({ ja: String(g.ja || '').trim(), en: String(g.en || '').trim(), url: String(g.url || '').trim() })).filter((g) => g.ja || g.en || g.url);
+    st.games = b.games.slice(0, 30).map((g) => ({ ja: String(g.ja || '').trim(), en: String(g.en || '').trim(), url: String(g.url || '').trim(), host: String(g.host || '').trim() })).filter((g) => g.ja || g.en || g.url);
   }
   if (Array.isArray(b.sponsors)) {
     st.sponsors = b.sponsors.slice(0, 50).map((s) => ({ name: String(s.name || ''), logo: String(s.logo || ''), url: String(s.url || ''), tier: String(s.tier || '') }));

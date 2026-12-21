@@ -44,6 +44,7 @@
     renderTeams();
     renderPeople();
     renderScreen();
+    renderGamesTab();
     renderTest();
     if (!settingsDirty) renderSettings();
     $('#logList').innerHTML = D.log.map((l) => `<li><span class="muted">${new Date(l.at).toLocaleTimeString('ja-JP')}</span>　${esc(l.text)}</li>`).join('') || '<li class="muted">まだありません</li>';
@@ -156,6 +157,32 @@
   $('#testClear').onclick = () => confirm('テスト用の参加者をすべて消しますか？受付済みのテスト用の人も、チームから外れて消えます。') && post('/api/admin/test-guests', { action: 'clear' });
 
   // ---------- スクリーン ----------
+  // ---------- ゲーム進行 ----------
+  const trimSlash = (u) => String(u || '').trim().replace(/\/+$/, '');
+  function hostOf(g) {
+    if (g.host) return g.host;
+    const u = trimSlash(g.url);
+    if (!u) return '';
+    if (u === trimSlash(D.settings.bingoUrl)) return u + '/admin';
+    if (/gc-christmas-game/.test(u)) return u + '/?view=host';
+    return '';
+  }
+  function renderGamesTab() {
+    const bingoAdmin = trimSlash(D.settings.bingoUrl) ? trimSlash(D.settings.bingoUrl) + '/admin' : '';
+    $('#gBingoOpen').href = bingoAdmin || '#';
+    $('#gBingoScr').classList.toggle('on', D.screen.mode === 'bingo');
+    const fr = $('#gBingoFrame');
+    // 開いたときだけ読み込む（毎回読み込み直すと操作が途切れるので、URLが変わったときだけ）
+    if (view === 'games' && bingoAdmin && fr.dataset.src !== bingoAdmin) { fr.dataset.src = bingoAdmin; fr.src = bingoAdmin; }
+    const others = (D.settings.games || []).filter((g) => trimSlash(g.url) !== trimSlash(D.settings.bingoUrl));
+    $('#gHostList').innerHTML = others.map((g) => {
+      const h = hostOf(g);
+      const name = esc(g.ja || g.en || g.url);
+      return `<li style="margin:8px 0">${name}　${h ? `<a class="btn small" href="${esc(h)}" target="_blank" rel="noopener">司会画面を開く ↗</a>` : '<span class="muted">司会用のURLが未設定です（設定 → GAMES）</span>'}</li>`;
+    }).join('') || '<li class="muted">ありません</li>';
+  }
+  $('#gBingoScr').onclick = () => post('/api/admin/screen', { mode: 'bingo', auto: false });
+
   function renderScreen() {
     $('#scrUrl').textContent = location.origin + '/screen';
     const join = joinUrl();
@@ -260,6 +287,7 @@
       <input data-i="${i}" data-k="ja" value="${esc(g.ja)}" placeholder="名前（例：クリスマスビンゴ）">
       <input data-i="${i}" data-k="en" value="${esc(g.en)}" placeholder="English (e.g. Christmas Bingo)">
       <input data-i="${i}" data-k="url" value="${esc(g.url)}" placeholder="https://（参加者用のURL）">
+      <input data-i="${i}" data-k="host" value="${esc(g.host || '')}" placeholder="司会・管理用のURL（空なら自動）">
       <button class="btn ghost small" data-up="${i}" title="上へ" ${i === 0 ? 'disabled' : ''}>↑</button>
       <button class="btn ghost small" data-down="${i}" title="下へ" ${i === games.length - 1 ? 'disabled' : ''}>↓</button>
       <button class="btn ghost small" data-del="${i}" title="このゲームを外す">✕</button></div>`).join('') || '<p class="muted">まだありません</p>';
@@ -269,7 +297,7 @@
     $$('#gameEd [data-down]').forEach((b) => (b.onclick = () => swap(+b.dataset.down, +b.dataset.down + 1)));
     $$('#gameEd [data-del]').forEach((b) => (b.onclick = () => { games.splice(+b.dataset.del, 1); settingsDirty = true; drawGames(); }));
   }
-  $('#gameAdd').onclick = () => { games.push({ ja: '', en: '', url: '' }); settingsDirty = true; drawGames(); };
+  $('#gameAdd').onclick = () => { games.push({ ja: '', en: '', url: '', host: '' }); settingsDirty = true; drawGames(); };
   function drawSp() {
     $('#spEd').innerHTML = sps.map((s, i) => `<div class="sp-row">
       <input data-i="${i}" data-k="name" value="${esc(s.name)}" placeholder="社名">
