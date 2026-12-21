@@ -194,3 +194,10 @@ th { background: #f3ead8; position: sticky; top: 0; font-weight: 700; letter-spa
 .glist { list-style: none; padding: 0; margin: 6px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
 .glist li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(169,129,63,.35); border-radius: 8px; font-weight: 600; overflow: hidden; }
 .glist li b { color: #a9813f; font-weight: 600; flex: none; }
+
+/* スポンサー動画 */
+.spvids { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.spv { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #0b1d17; display: grid; place-items: center; }
+.spv .btn { width: auto; color: #f3e2b3; border-color: rgba(226,203,147,.7); background: rgba(255,255,255,.04); }
+.spv .btn small { opacity: .6; margin-left: 6px; }
+.spv iframe, .spv video { width: 100%; height: 100%; border: 0; display: block; background: #000; }

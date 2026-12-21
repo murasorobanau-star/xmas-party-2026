@@ -59,6 +59,8 @@
       noProgram: 'プログラムは近日公開します。',
       noSponsors: 'スポンサー情報は近日公開します。',
       teamOf: (n) => `${n}人チーム`,
+      spVideos: 'スポンサー動画',
+      spPlay: '再生する',
       gTitle: '仲間を集めましょう',
       gBody: (n) => `あなたと同じキャラクターの人が、あなたを含めて${n}人います。会場で同じキャラクターの画面を持っている人を探して、その人の「ID番号」を入力してください。`,
       gProgress: (a, n) => `${a} / ${n} 人 集まりました`,
@@ -127,6 +129,8 @@
       noProgram: 'The program will be announced soon.',
       noSponsors: 'Sponsor information coming soon.',
       teamOf: (n) => `Team of ${n}`,
+      spVideos: 'Sponsor videos',
+      spPlay: 'Play',
       gTitle: 'Gather your group',
       gBody: (n) => `There are ${n} people (including you) with the same character as you. Find people showing the same character on their phone and enter their ID number.`,
       gProgress: (a, n) => `${a} / ${n} gathered`,
@@ -236,6 +240,23 @@
           return href ? `<a class="sponsor" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="sponsor">${inner}</div>`;
         }).join('')
       : `<p class="muted">${esc(t('noSponsors'))}</p>`;
+    // スポンサー動画：最初は「再生する」ボタンだけ並べ、押した動画だけ読み込む（18本を一度に読み込まない）
+    const vids = (pub.sponsorVideos || []).map((u) => {
+      const m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
+      return m ? { kind: 'drive', src: `https://drive.google.com/file/d/${m[1]}/preview` } : safeUrl(u) ? { kind: 'mp4', src: safeUrl(u) } : null;
+    }).filter(Boolean);
+    $('#spVidCard').classList.toggle('hidden', !vids.length);
+    const vkey = JSON.stringify(vids);
+    if ($('#spVids').dataset.key !== vkey) {
+      $('#spVids').dataset.key = vkey;
+      $('#spVids').innerHTML = vids.map((v, i) => `<div class="spv"><button class="btn ghost" data-v="${i}">▶ ${esc(t('spPlay'))} <small>${i + 1}</small></button></div>`).join('');
+      $$('#spVids [data-v]').forEach((b) => (b.onclick = () => {
+        const v = vids[+b.dataset.v];
+        b.parentElement.innerHTML = v.kind === 'drive'
+          ? `<iframe src="${esc(v.src)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`
+          : `<video src="${esc(v.src)}" controls autoplay playsinline></video>`;
+      }));
+    }
     const games = (pub.games || []).map((g) => ({ ...g, href: safeUrl(g.url) })).filter((g) => g.href);
     $('#gameList').innerHTML = games.length
       ? games.map((g, i) => {

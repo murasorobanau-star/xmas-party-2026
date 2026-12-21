@@ -293,6 +293,7 @@
     drawGames();
     prog = JSON.parse(JSON.stringify(s.program));
     sps = JSON.parse(JSON.stringify(s.sponsors));
+    $('#sVideos').value = (s.sponsorVideos || []).join('\n');
     drawProg();
     drawSp();
   }
@@ -348,7 +349,7 @@
   $('#saveSettings').onclick = async () => {
     const r = await post('/api/admin/settings', {
       eventName: $('#sName').value, date: $('#sDate').value, venue: $('#sVenue').value,
-      bingoUrl: $('#sBingo').value, bingoScreenUrl: $('#sBingoScr').value, joinUrl: $('#sJoin').value, games, program: prog, sponsors: sps,
+      bingoUrl: $('#sBingo').value, bingoScreenUrl: $('#sBingoScr').value, joinUrl: $('#sJoin').value, games, program: prog, sponsors: sps, sponsorVideos: $('#sVideos').value.split('\n').map((x) => x.trim()).filter(Boolean),
     });
     if (r) { settingsDirty = false; $('#settingsMsg').innerHTML = '<div class="msg ok">保存しました。参加者の画面にもすぐ反映されます</div>'; }
   };
