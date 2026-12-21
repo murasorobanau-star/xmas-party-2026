@@ -7,7 +7,7 @@
   const T = {
     ja: {
       welcomeTitle: 'ようこそ！',
-      welcomeBody: '受付でチケットのQRコードを見せてください。受付が済むと、会場のスクリーンにあなたの名前とID番号が表示されます。',
+      welcomeBody: '上の欄にお名前を入れて登録すると、あなたのキャラクターとID番号が決まります。同じキャラクターの仲間10人を会場で探しましょう！',
       regTitle: 'お名前を入力してください',
       regBody: '入力したお名前は、ゲームの発表などでスクリーンに表示されます。ニックネームでもかまいません。',
       regLabel: 'お名前',
@@ -77,7 +77,7 @@
     },
     en: {
       welcomeTitle: 'Welcome!',
-      welcomeBody: 'Show your ticket QR code at reception. Once you are checked in, your name and ID number will appear on the venue screen.',
+      welcomeBody: 'Enter your name above to join. You will get your own character and ID number — then find the 10 guests who share your character!',
       regTitle: 'Enter your name',
       regBody: 'Your name will appear on the big screen, for example when game winners are announced. A nickname is fine.',
       regLabel: 'Your name',
@@ -146,9 +146,17 @@
       eAlone: 'No other members have joined yet. Please wait a little and try again.',
     },
   };
-  let lang = store.get('lang') || ((navigator.language || '').startsWith('ja') ? 'ja' : 'en');
-  if (!T[lang]) lang = 'ja';
+  let lang = store.get('lang2') || 'en';
+  if (!T[lang]) lang = 'en';
   const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+  // 英語表示のときは、下に日本語を小さく添える（HTMLとして返す）
+  const tt = (k, ...a) => {
+    const v = (L, key) => { const x = T[L][key]; return typeof x === 'function' ? x(...a) : x; };
+    const main = v(lang, k);
+    if (main == null) return '';
+    const ja = lang === 'en' ? v('ja', k) : null;
+    return esc(main) + (ja && ja !== main ? `<small class="jsub">${esc(ja)}</small>` : '');
+  };
 
   // ?t= で来たらトークンを保存し、URLからは消す（スクショ等で漏れないように）
   const u = new URL(location.href);
@@ -168,13 +176,13 @@
 
   function applyLang() {
     document.documentElement.lang = lang;
-    $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    $$('[data-t]').forEach((el) => { el.innerHTML = tt(el.dataset.t); });
     $$('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
     $$('[data-t-ph]').forEach((el) => { el.placeholder = t(el.dataset.tPh); });
     $('#langBtn').textContent = lang === 'ja' ? 'English' : '日本語';
     render();
   }
-  $('#langBtn').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('lang', lang); applyLang(); };
+  $('#langBtn').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('lang2', lang); applyLang(); };
 
   // ---------- 表示 ----------
   function render() {
@@ -205,23 +213,24 @@
     const tm = me.team;
     const box = $('#teamCard');
     if (!tm) { box.innerHTML = ''; return; }
-    const m = msg ? `<div class="msg ${msg.cls}">${esc(msg.text)}</div>` : '';
+    const m = msg ? `<div class="msg ${msg.cls}">${msg.html}</div>` : '';
     const list = tm.partners.length
       ? `<ul class="glist">${tm.partners.map((p) => `<li>${esc(p.firstName)}<b>#${esc(p.number)}</b></li>`).join('')}</ul>` : '';
     if (tm.status === 'formed') {
-      box.innerHTML = `<div class="formed"><div class="seal">${icon('star')}</div><p class="kicker">Group Complete</p><h2>${esc(t('gDoneTitle'))}</h2><p>${esc(t('gDoneBody', tm.size))}</p>
-        <p class="kicker" style="margin-top:14px">${esc(t('gMembers'))}</p>${list}</div>`;
+      box.innerHTML = `<div class="formed"><div class="seal">${icon('star')}</div><p class="kicker">Group Complete</p><h2>${tt('gDoneTitle')}</h2><p>${tt('gDoneBody', tm.size)}</p>
+        <p class="kicker" style="margin-top:14px">${tt('gMembers')}</p>${list}</div>`;
       return;
     }
-    const pct = Math.round((Math.min(tm.gathered, tm.target) / tm.target) * 100);
-    box.innerHTML = `<p class="kicker">Find Your Group</p><h2>${esc(t('gTitle'))}</h2>
-      <p>${esc(t('gBody', tm.target))}</p>
-      <div class="gprog"><div class="gbar"><i style="width:${pct}%"></i></div><b>${esc(t('gProgress', tm.gathered, tm.target))}</b></div>
-      ${tm.partners.length ? `<p class="kicker" style="margin-top:10px">${esc(t('gFound'))}</p>${list}` : ''}
-      <label for="pNum">${esc(t('gNum'))}</label>
+    const got = Math.max(1, tm.gathered); // 自分も1人に数える
+    const pct = Math.round((Math.min(got, tm.target) / tm.target) * 100);
+    box.innerHTML = `<p class="kicker">Find Your Group</p><h2>${tt('gTitle')}</h2>
+      <p>${tt('gBody', tm.target)}</p>
+      <div class="gprog"><div class="gbar"><i style="width:${pct}%"></i></div><b>${tt('gProgress', got, tm.target)}</b></div>
+      ${tm.partners.length ? `<p class="kicker" style="margin-top:10px">${tt('gFound')}</p>${list}` : ''}
+      <label for="pNum">${tt('gNum')}</label>
       <form class="partner-form" id="pForm">
         <input id="pNum" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="000" aria-label="${esc(t('gNum'))}" autocomplete="off">
-        <button class="btn green">${esc(t('check'))}</button>
+        <button class="btn green">${tt('check')}</button>
       </form>${m}`;
     $('#pForm').onsubmit = submitPartner;
   }
@@ -230,8 +239,8 @@
     if (!pub) return;
     const pl = pub.program || [];
     $('#progList').innerHTML = pl.length
-      ? pl.map((p) => `<li><span class="prog-time">${esc(p.time)}</span> ${esc(lang === 'en' ? p.en || p.ja : p.ja || p.en)}</li>`).join('')
-      : `<li class="muted">${esc(t('noProgram'))}</li>`;
+      ? pl.map((p) => `<li><span class="prog-time">${esc(p.time)}</span> <span>${esc(lang === 'en' ? p.en || p.ja : p.ja || p.en)}${lang === 'en' && p.en && p.ja ? `<small class="jsub">${esc(p.ja)}</small>` : ''}</span></li>`).join('')
+      : `<li class="muted">${tt('noProgram')}</li>`;
     const sp = pub.sponsors || [];
     $('#spList').innerHTML = sp.length
       ? sp.map((s) => {
@@ -239,7 +248,7 @@
           const inner = `${s.logo ? `<img src="${esc(s.logo)}" alt="" loading="lazy">` : `<span class="ph">${esc((s.name || '?').slice(0, 1))}</span>`}<b>${esc(s.name)}</b>`;
           return href ? `<a class="sponsor" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="sponsor">${inner}</div>`;
         }).join('')
-      : `<p class="muted">${esc(t('noSponsors'))}</p>`;
+      : `<p class="muted">${tt('noSponsors')}</p>`;
     // スポンサー動画：最初は「再生する」ボタンだけ並べ、押した動画だけ読み込む（18本を一度に読み込まない）
     const vids = (pub.sponsorVideos || []).map((u) => {
       const m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
@@ -249,7 +258,7 @@
     const vkey = JSON.stringify(vids);
     if ($('#spVids').dataset.key !== vkey) {
       $('#spVids').dataset.key = vkey;
-      $('#spVids').innerHTML = vids.map((v, i) => `<div class="spv"><button class="btn ghost" data-v="${i}">▶ ${esc(t('spPlay'))} <small>${i + 1}</small></button></div>`).join('');
+      $('#spVids').innerHTML = vids.map((v, i) => `<div class="spv"><button class="btn ghost" data-v="${i}">▶ ${tt('spPlay')} <small>${i + 1}</small></button></div>`).join('');
       $$('#spVids [data-v]').forEach((b) => (b.onclick = () => {
         const v = vids[+b.dataset.v];
         b.parentElement.innerHTML = v.kind === 'drive'
@@ -262,9 +271,9 @@
       ? games.map((g, i) => {
           const main = lang === 'en' ? g.en || g.ja : g.ja || g.en;
           const sub = lang === 'en' ? (g.en && g.ja !== g.en ? g.ja : '') : (g.ja && g.en !== g.ja ? g.en : '');
-          return `<li><a href="${esc(g.href)}" data-base="${esc(g.href)}" target="_blank" rel="noopener"><span class="no">${i + 1}</span><span class="nm">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="go">${esc(t('gamesOpen'))} ›</span></a></li>`;
+          return `<li><a href="${esc(g.href)}" data-base="${esc(g.href)}" target="_blank" rel="noopener"><span class="no">${i + 1}</span><span class="nm">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="go">${tt('gamesOpen')} ›</span></a></li>`;
         }).join('')
-      : `<li><div class="msg warn">${esc(t('gamesSoon'))}</div></li>`;
+      : `<li><div class="msg warn">${tt('gamesSoon')}</div></li>`;
   }
 
   // GAMES：開くときに名前とID番号をゲームへ渡す（#name=…&id=… の形。サーバーのログには残らない）
@@ -295,13 +304,13 @@
     try {
       const r = await api('/api/me/confirm', { method: 'POST', headers: { 'X-Token': token }, body: { number: v } });
       const p = r.partner ? r.partner.firstName : v;
-      msg = r.formed ? null : { cls: 'ok', text: t(r.already ? 'gAlready' : 'gAdded', p) };
+      msg = r.formed ? null : { cls: 'ok', html: tt(r.already ? 'gAlready' : 'gAdded', p) };
       setMe(r.me);
     } catch (err) {
       const map = { wrong: 'eWrongG', self: 'eSelfG', partner_not_arrived: 'eAlone' };
       if (err.status === 401) return logout();
-      if (err.data && err.data.error === 'locked') msg = { cls: 'err', text: t('eLocked', err.data.retryInSec) };
-      else msg = { cls: 'err', text: t(map[err.data && err.data.error] || 'eNet') };
+      if (err.data && err.data.error === 'locked') msg = { cls: 'err', html: tt('eLocked', err.data.retryInSec) };
+      else msg = { cls: 'err', html: tt(map[err.data && err.data.error] || 'eNet') };
       renderMe();
     }
   }
@@ -326,7 +335,7 @@
     const box = $('#regMsg');
     box.innerHTML = '';
     const v = $('#regName').value.trim();
-    if (!v) { box.innerHTML = `<div class="msg err">${esc(t('eNameReq'))}</div>`; return; }
+    if (!v) { box.innerHTML = `<div class="msg err">${tt('eNameReq')}</div>`; return; }
     const btn = e.target.querySelector('button');
     btn.disabled = true;
     try {
@@ -334,7 +343,7 @@
       login(r.token);
     } catch (err) {
       const map = { name_required: 'eNameReq', too_many: 'eTooMany' };
-      box.innerHTML = `<div class="msg err">${esc(t(map[err.data && err.data.error] || 'eNet'))}</div>`;
+      box.innerHTML = `<div class="msg err">${tt(map[err.data && err.data.error] || 'eNet')}</div>`;
     }
     btn.disabled = false;
   };
@@ -352,7 +361,7 @@
       login(r.token);
     } catch (err) {
       const map = { not_found: 'eIdNotFound', missing: 'eIdNotFound', already_logged_in: 'eIdUsed', too_many: 'eTooMany' };
-      box.innerHTML = `<div class="msg err">${esc(t(map[err.data && err.data.error] || 'eNet'))}</div>`;
+      box.innerHTML = `<div class="msg err">${tt(map[err.data && err.data.error] || 'eNet')}</div>`;
       btn.disabled = false;
     }
   };
@@ -364,12 +373,12 @@
     try {
       const r = await api('/api/login', { method: 'POST', body: { orderNo: $('#lOrder').value, email: $('#lEmail').value } });
       if (r.choose) {
-        box.innerHTML = `<p><b>${esc(t('choose'))}</b></p>` + r.choose.map((c, i) => `<button class="btn ghost block" style="margin:4px 0" data-i="${i}">${esc(c.firstName)} ${esc(c.lastName)}</button>`).join('');
+        box.innerHTML = `<p><b>${tt('choose')}</b></p>` + r.choose.map((c, i) => `<button class="btn ghost block" style="margin:4px 0" data-i="${i}">${esc(c.firstName)} ${esc(c.lastName)}</button>`).join('');
         box.querySelectorAll('button').forEach((b) => (b.onclick = () => login(r.choose[b.dataset.i].token)));
       } else login(r.token);
     } catch (err) {
       const map = { not_found: 'eNotFound', not_checked_in: 'eNotChecked', too_many: 'eTooMany' };
-      box.innerHTML = `<div class="msg err">${esc(t(map[err.data && err.data.error] || 'eNet'))}</div>`;
+      box.innerHTML = `<div class="msg err">${tt(map[err.data && err.data.error] || 'eNet')}</div>`;
     }
   };
   function login(tk) {
