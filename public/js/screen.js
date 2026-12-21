@@ -85,7 +85,21 @@
     } else if (m === 'message') {
       st.innerHTML = `<section><div class="msgtxt">${esc(pub.screen.message || '')}</div></section>`;
     }
+    fitStage();
   }
+
+  // 中身が画面に入りきらないとき（長いお知らせ・多いプログラムやスポンサー・横長の画面）は、全体を縮めて収める
+  function fitStage() {
+    const sec = $('#stage') && $('#stage').firstElementChild;
+    if (!sec || sec.tagName !== 'SECTION') return;
+    sec.style.scale = '';
+    const st = getComputedStyle($('#stage'));
+    const availH = innerHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+    const availW = $('#stage').clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    const k = Math.min(1, availH / sec.scrollHeight, availW / sec.scrollWidth);
+    if (k < 0.999) { sec.style.transformOrigin = 'center center'; sec.style.scale = String(k); }
+  }
+  addEventListener('resize', () => fitStage());
 
   function joinUrl() {
     const u = pub.joinUrl ? safeUrl(pub.joinUrl) : '';
