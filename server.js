@@ -490,6 +490,55 @@ function serveFile(res, file, extraHeaders = {}) {
   });
 }
 
+// ---------- スポンサー動画を、このサイトから配る ----------
+// Google ドライブの動画を一度だけ取りに行ってディスクに保存し、以後はここから配る（Google の画面に移らず、その場で再生できる）。
+// 設定に入っている動画だけを扱う（他の動画を取りに行く中継には使わせない）。
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
+const mediaJobs = new Map();
+function driveIdOf(u) { return (String(u).match(/(?:file\/d\/|id=)([\w-]{10,})/) || [])[1]; }
+function allowedVideoIds() {
+  return new Set(core.normVideos(S.settings.sponsorVideos, DEFAULT_SETTINGS.sponsorVideos).map((v) => driveIdOf(v.url)).filter(Boolean));
+}
+async function fetchDriveVideo(id) {
+  const file = path.join(MEDIA_DIR, id + '.mp4');
+  if (fs.existsSync(file)) return file;
+  if (mediaJobs.has(id)) return mediaJobs.get(id);
+  const job = (async () => {
+    const r = await fetch(`https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`, { redirect: 'follow', signal: AbortSignal.timeout(60000) });
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || !type.startsWith('video/')) throw new Error('not_video');
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 80 * 1024 * 1024) throw new Error('too_big');
+    fs.mkdirSync(MEDIA_DIR, { recursive: true });
+    const tmp = file + '.tmp';
+    fs.writeFileSync(tmp, buf);
+    fs.renameSync(tmp, file);
+    return file;
+  })().finally(() => mediaJobs.delete(id));
+  mediaJobs.set(id, job);
+  return job;
+}
+async function serveSponsorVideo(req, res, id) {
+  if (!/^[\w-]{10,}$/.test(id) || !allowedVideoIds().has(id)) { res.writeHead(404); return res.end(); }
+  let file;
+  try { file = await fetchDriveVideo(id); } catch (e) { console.error('動画の取得に失敗:', id, e.message); res.writeHead(502); return res.end(); }
+  const size = fs.statSync(file).size;
+  const head = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? +m[1] : size - +m[2];
+    let end = m[1] && m[2] ? +m[2] : size - 1;
+    if (start < 0 || start >= size || end < start) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    end = Math.min(end, size - 1);
+    res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') return res.end();
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...head, 'Content-Length': size });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(file).pipe(res);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
@@ -508,6 +557,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 404, { error: 'not_found' });
+  if (p.startsWith('/media/sponsor/')) return serveSponsorVideo(req, res, p.slice('/media/sponsor/'.length).replace(/\.mp4$/, ''));
   if (PAGES[p]) return serveFile(res, path.join(PUBLIC_DIR, PAGES[p]));
   if (VENDOR[p]) return serveFile(res, VENDOR[p]);
   if (p.startsWith('/uploads/')) {

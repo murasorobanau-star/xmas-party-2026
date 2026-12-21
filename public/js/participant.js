@@ -255,7 +255,7 @@
       const name = typeof v === 'string' ? '' : v.name || '';
       const m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
       // Google ドライブの動画は、サムネイル（ロゴ入りの1コマ）を表紙にする
-      return m ? { kind: 'drive', name, src: `https://drive.google.com/file/d/${m[1]}/preview`, thumb: `https://drive.google.com/thumbnail?id=${m[1]}&sz=w640` }
+      return m ? { kind: 'drive', name, src: `/media/sponsor/${m[1]}.mp4`, preview: `https://drive.google.com/file/d/${m[1]}/preview`, thumb: `https://drive.google.com/thumbnail?id=${m[1]}&sz=w640` }
         : safeUrl(u) ? { kind: 'mp4', name, src: safeUrl(u), thumb: '' } : null;
     }).filter(Boolean);
     $('#spVidCard').classList.toggle('hidden', !vids.length);
@@ -269,9 +269,15 @@
           ${v.name ? `<figcaption>${esc(v.name)}</figcaption>` : ''}</figure>`).join('');
       $$('#spVids [data-v]').forEach((b) => (b.onclick = () => {
         const v = vids[+b.dataset.v];
-        b.parentElement.innerHTML = v.kind === 'drive'
-          ? `<iframe src="${esc(v.src)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`
-          : `<video src="${esc(v.src)}" controls autoplay playsinline></video>`;
+        // サイトの中の動画プレーヤーで、その場で再生する（Google ドライブの画面には移らない）
+        const box = b.parentElement;
+        box.innerHTML = `<video src="${esc(v.src)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ''} controls autoplay playsinline preload="auto"></video>`;
+        const vid = box.querySelector('video');
+        // 他の動画が再生中なら止める
+        $$('#spVids video').forEach((o) => { if (o !== vid) o.pause(); });
+        // 直接再生できないとき（混雑など）は、Google ドライブの再生画面に切り替える
+        if (v.preview) vid.onerror = () => { box.innerHTML = `<iframe src="${esc(v.preview)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`; };
+        vid.play().catch(() => {});
       }));
     }
     const games = (pub.games || []).map((g) => ({ ...g, href: safeUrl(g.url) })).filter((g) => g.href);
