@@ -283,7 +283,7 @@ on('POST', '/api/me/confirm', null, async (req, res) => {
   const { number } = await readJSON(req);
   const r = core.confirmPartner(S, a.id, number, { attempts });
   if (r.ok) changed();
-  json(res, r.ok ? 200 : 400, r.ok ? { ok: true, formed: r.formed, me: core.meView(S, a) } : r);
+  json(res, r.ok ? 200 : 400, r.ok ? { ok: true, formed: r.formed, already: r.already, partner: r.partner ? { firstName: r.partner.firstName, number: r.partner.number } : null, me: core.meView(S, a) } : r);
 });
 
 // 端末を変えた・記憶が消えた人向け: 注文番号とメールでログインし直す

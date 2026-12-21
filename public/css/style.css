@@ -185,3 +185,12 @@ th { background: #f3ead8; position: sticky; top: 0; font-weight: 700; letter-spa
 .idcard #idNum { font-size: 3rem; height: auto; padding: 14px 10px; letter-spacing: .3em; text-align: center; width: 100%; }
 .idcard #regName { font-size: 1.4rem; padding: 14px 14px; width: 100%; text-align: center; letter-spacing: .02em; }
 .idcard .partner-form .btn { width: 100%; padding: 16px; font-size: 1.1rem; }
+
+/* 10人グループ集め */
+.gprog { margin: 14px 0 6px; text-align: center; }
+.gprog .gbar { height: 10px; border-radius: 999px; background: rgba(0,0,0,.08); overflow: hidden; margin-bottom: 8px; }
+.gprog .gbar i { display: block; height: 100%; background: linear-gradient(90deg, #a9813f, #e2cb93); transition: width .8s ease; }
+.gprog b { font-size: 1.15rem; letter-spacing: .04em; }
+.glist { list-style: none; padding: 0; margin: 6px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.glist li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(169,129,63,.35); border-radius: 8px; font-weight: 600; overflow: hidden; }
+.glist li b { color: #a9813f; font-weight: 600; flex: none; }

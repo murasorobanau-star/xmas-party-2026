@@ -51,75 +51,54 @@ test('照合: QRの中身（バーコード）で1人に決まる', () => {
   assert.strictEqual(core.lookupCode(S, '12345').length, 0);
 });
 
-test('受付: 番号は重複せず、友人同士（3分以内）は組まない', () => {
-  const { S, ids, rng } = setup(4);
-  let now = 1e12;
-  core.checkIn(S, ids[0], { now, rng });
-  core.checkIn(S, ids[1], { now: now + 1000, rng });
-  // 1秒差なので別チーム（相手待ち2組）
-  assert.notStrictEqual(S.attendees[ids[0]].teamId, S.attendees[ids[1]].teamId);
-  // 5分後に来た人は、どちらかと組む
-  core.checkIn(S, ids[2], { now: now + 5 * 60e3, rng });
-  const t2 = S.attendees[ids[2]].teamId;
-  assert.ok([S.attendees[ids[0]].teamId, S.attendees[ids[1]].teamId].includes(t2));
-  assert.strictEqual(S.teams[t2].members.length, 2);
-  const nums = ids.slice(0, 3).map((id) => S.attendees[id].number);
-  assert.strictEqual(new Set(nums).size, 3);
-});
-
-test('300人: 全員に相手とキャラが付き、キャラは2人で1つ', () => {
+test('300人: 登録順に10人ずつ同じグループ・同じキャラクター、番号は重複しない', () => {
   const { S, ids, rng } = setup(300);
   let now = 1e12;
-  for (const id of ids) { now += 9000; core.checkIn(S, id, { now, rng }); }
-  core.closeOut(S, { now, rng });
+  for (const id of ids) { now += 1000; core.checkIn(S, id, { now, rng }); }
   const teams = Object.values(S.teams);
-  assert.ok(teams.every((t) => t.members.length >= 2));
-  assert.strictEqual(teams.reduce((n, t) => n + t.members.length, 0), 300);
-  assert.strictEqual(new Set(teams.map((t) => t.charIdx)).size, teams.length);
-  assert.ok(teams.every((t) => t.charIdx < BASE));
+  assert.strictEqual(teams.length, 30);
+  assert.ok(teams.every((t) => t.members.length === 10));
+  assert.strictEqual(new Set(teams.map((t) => t.charIdx)).size, 30);
+  // 最初の10人が同じグループ
+  const first = ids.slice(0, 10).map((id) => S.attendees[id].teamId);
+  assert.strictEqual(new Set(first).size, 1);
+  assert.notStrictEqual(S.attendees[ids[10]].teamId, first[0]);
+  const nums = ids.map((id) => S.attendees[id].number);
+  assert.strictEqual(new Set(nums).size, 300);
 });
 
-test('締め切り: 奇数なら1人を3人チームに入れる', () => {
-  const { S, ids, rng } = setup(7);
-  let now = 1e12;
-  for (const id of ids) { core.checkIn(S, id, { now, rng }); now += 1000; } // 全員1秒差 → ほぼ相手待ち
-  const r = core.closeOut(S, { now, rng });
-  const sizes = Object.values(S.teams).map((t) => t.members.length).sort();
-  assert.deepStrictEqual(sizes, [2, 2, 3]);
-  assert.ok(r.joined3);
-});
-
-test('チーム結成: 正しい番号で結成、間違いと自分の番号は拒否、続けて間違えるとロック', () => {
-  const { S, ids, rng } = setup(2);
-  core.checkIn(S, ids[0], { now: 1e12, rng });
-  // 相手がまだ来ていない
-  assert.strictEqual(core.confirmPartner(S, ids[0], '123').error, 'partner_not_arrived');
-  core.checkIn(S, ids[1], { now: 1e12 + 10 * 60e3, rng });
-  const [a, b] = ids.map((id) => S.attendees[id]);
-  assert.strictEqual(a.teamId, b.teamId);
-  assert.strictEqual(core.confirmPartner(S, a.id, String(a.number)).error, 'self');
+test('グループ集め: 仲間は見えず、番号を入れ合った人だけ見え、10人そろうと完成', () => {
+  const { S, ids, rng } = setup(10);
+  for (const id of ids) core.checkIn(S, id, { now: 1e12, rng });
+  const A = ids.map((id) => S.attendees[id]);
   const attempts = new Map();
-  const wrong = a.number === 999 ? 998 : 999;
-  for (let i = 0; i < 5; i++) core.confirmPartner(S, a.id, String(wrong === b.number ? 997 : wrong), { now: 1000, attempts });
-  assert.strictEqual(core.confirmPartner(S, a.id, String(b.number), { now: 2000, attempts }).error, 'locked');
-  const ok = core.confirmPartner(S, a.id, `#${b.number}`, { now: 70000, attempts });
-  assert.ok(ok.ok && ok.formed);
-  const v = core.meView(S, b);
-  assert.strictEqual(v.team.status, 'formed');
-  assert.strictEqual(v.team.partners[0].firstName, a.firstName);
-  assert.strictEqual(core.stats(S).formedPct, 100);
+  let v = core.meView(S, A[0]);
+  assert.strictEqual(v.team.status, 'gathering');
+  assert.strictEqual(v.team.partners.length, 0); // 誰が仲間か分からない
+  assert.strictEqual(v.team.target, 10);
+  assert.strictEqual(core.confirmPartner(S, A[0].id, String(A[0].number), { attempts }).error, 'self');
+  assert.strictEqual(core.confirmPartner(S, A[0].id, '1', { attempts }).error, 'wrong');
+  // 0番の人が1〜9番を順に見つける
+  for (let i = 1; i < 10; i++) {
+    const r = core.confirmPartner(S, A[0].id, String(A[i].number), { attempts });
+    assert.ok(r.ok);
+    assert.strictEqual(r.formed, i === 9);
+  }
+  assert.strictEqual(core.meView(S, A[5]).team.partners.length, 9); // 完成したら全員見える
+  assert.strictEqual(core.meView(S, A[5]).team.status, 'formed');
 });
 
-test('3人チームは全員が確認されて結成になる', () => {
-  const { S, ids, rng } = setup(3);
-  ids.forEach((id, i) => core.checkIn(S, id, { now: 1e12 + i, rng }));
-  core.closeOut(S, { rng });
-  const t = Object.values(S.teams)[0];
-  assert.strictEqual(t.members.length, 3);
-  const [a, b, c] = t.members.map((id) => S.attendees[id]);
-  assert.ok(!core.confirmPartner(S, a.id, b.number).formed);
-  assert.strictEqual(core.meView(S, c).team.status, 'searching');
-  assert.ok(core.confirmPartner(S, c.id, a.number).formed);
+test('グループ集め: 9人までは完成しない。締め切ると、いまの人数で完成できる', () => {
+  const { S, ids, rng } = setup(13);
+  for (const id of ids) core.checkIn(S, id, { now: 1e12, rng });
+  const second = ids.slice(10).map((id) => S.attendees[id]); // 2つめのグループは3人
+  assert.strictEqual(core.meView(S, second[0]).team.target, 10);
+  core.confirmPartner(S, second[0].id, String(second[1].number));
+  core.confirmPartner(S, second[0].id, String(second[2].number));
+  assert.strictEqual(core.meView(S, second[0]).team.status, 'gathering');
+  assert.strictEqual(core.meView(S, second[1]).team.partners.length, 1); // 自分が見つけ合った人だけ
+  core.closeOut(S, { now: 1e12 });
+  assert.strictEqual(core.meView(S, second[0]).team.status, 'formed');
 });
 
 test('受付取消と移動: チームから外れ、空のチームは片付く', () => {

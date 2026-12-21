@@ -78,7 +78,7 @@
       </div>
       <div class="card gold">
         <h2>締め切り処理</h2>
-        <p class="muted">受付がほぼ終わったら押します。相手待ちの人どうしを組ませ、1人だけ余った場合は、どこかの2人組に入れて3人チームにします。締め切った後に受付した人は、相手待ちの人がいればその人と組みます。いなければ、次に来た人を待ちます。何度押しても大丈夫です。</p>
+        <p class="muted">グループは登録した順に10人ずつ作られます。登録がほぼ終わったら押してください。最後のグループなど10人に満たないグループも、いまの人数が集まれば「完成」になります。何度押しても大丈夫です。</p>
         <div class="row">
           <button class="btn" id="closeBtn">締め切り処理をする</button>
           <button class="btn ghost" id="reopenBtn">締め切りを解除</button>
@@ -99,9 +99,8 @@
           <h2 class="grow">チーム一覧</h2>
           <select id="teamFilter" style="width:auto">
             <option value="all">すべて</option>
-            <option value="waiting">相手待ち（1人）</option>
-            <option value="searching">未結成（2人以上）</option>
-            <option value="formed">結成済み</option>
+            <option value="searching">集合中</option>
+            <option value="formed">完成</option>
           </select>
           <input id="teamQ" placeholder="名前・番号・キャラ" style="width:200px">
         </div>

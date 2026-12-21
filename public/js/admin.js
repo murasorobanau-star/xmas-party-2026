@@ -64,10 +64,9 @@
     const k = [
       ['受付済み', `${s.checkedIn} / ${s.total}`],
       ['ログイン済み', `${s.loggedIn} / ${s.checkedIn}`],
-      ['結成済みチーム', `${s.formedTeams}`],
-      ['結成した人の割合', `${s.formedPct}%`],
-      ['未結成チーム（2人以上）', `${s.fullTeams - s.formedTeams}`],
-      ['相手待ち（1人）', `${s.waiting}`],
+      ['完成したグループ', `${s.formedTeams} / ${s.teams}`],
+      ['完成した人の割合', `${s.formedPct}%`],
+      ['集合中のグループ', `${s.waiting}`],
       ['要確認のチケット', `${flagged}`],
     ];
     $('#kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
@@ -79,9 +78,9 @@
 
   function teamState(t) {
     if (t.formedAt) return 'formed';
-    return t.members.length < 2 ? 'waiting' : 'searching';
+    return 'searching';
   }
-  const LABEL = { formed: '結成済み', waiting: '相手待ち', searching: '未結成' };
+  const LABEL = { formed: '完成', waiting: '集合中', searching: '集合中' };
 
   function renderTeams() {
     const f = $('#teamFilter').value;
@@ -93,15 +92,15 @@
       const st = teamState(t);
       return `<div class="team">
         <div class="ico" style="--c:${esc(t.character.color)}"><img src="/img/animals/${esc(t.character.animalId)}.jpg" alt="" loading="lazy"><span class="badge">${App.icon(t.character.itemId)}</span></div>
-        <div><b>${esc(t.character.ja)}</b> <span class="status ${st}">${LABEL[st]}</span><div class="mem">
+        <div><b>${esc(t.character.ja)}</b> <span class="status ${st}">${LABEL[st]}（${t.members.filter((m) => m.confirmed).length}/${t.members.length}人）</span><div class="mem">
           ${t.members.map((m) => `<span class="chip ${m.confirmed ? 'ok' : ''}">${esc(m.name)} #${m.number}${m.confirmed ? ' ✓' : ''}
             <a href="#" data-move="${esc(m.id)}" title="別のチームへ移動">⇄</a></span>`).join('')}
         </div></div>
-        <div>${t.members.length >= 2 ? (t.formedAt ? `<button class="btn ghost small" data-unform="${esc(t.id)}">未結成に戻す</button>` : `<button class="btn green small" data-form="${esc(t.id)}">結成にする</button>`) : ''}</div>
+        <div>${t.members.length >= 2 ? (t.formedAt ? `<button class="btn ghost small" data-unform="${esc(t.id)}">集合中に戻す</button>` : `<button class="btn green small" data-form="${esc(t.id)}">完成にする</button>`) : ''}</div>
       </div>`;
     }).join('') || '<p class="muted">該当なし</p>';
     $$('#teamList [data-form]').forEach((b) => (b.onclick = () => post('/api/admin/team-formed', { teamId: b.dataset.form, formed: true })));
-    $$('#teamList [data-unform]').forEach((b) => (b.onclick = () => confirm('このチームを未結成に戻しますか？') && post('/api/admin/team-formed', { teamId: b.dataset.unform, formed: false })));
+    $$('#teamList [data-unform]').forEach((b) => (b.onclick = () => confirm('このグループを集合中に戻しますか？') && post('/api/admin/team-formed', { teamId: b.dataset.unform, formed: false })));
     $$('#teamList [data-move]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openMove(a.dataset.move, options); }));
   }
 
@@ -236,9 +235,9 @@
 
   // ---------- 締め切り・書き出し ----------
   $('#closeBtn').onclick = async () => {
-    if (!confirm('締め切り処理をしますか？相手待ちの人どうしを組ませます。')) return;
+    if (!confirm('締め切り処理をしますか？10人に満たないグループも、いまの人数が集まれば完成になります。')) return;
     const r = await post('/api/admin/close');
-    if (r) alert(`${r.paired} 組をまとめました${r.joined3 ? '。1人を3人チームに入れました' : ''}`);
+    if (r) alert(`締め切りました。10人に満たないグループ：${r.small} 組（いまの人数で完成できます）`);
   };
   $('#reopenBtn').onclick = () => post('/api/admin/reopen');
   $('#exportBtn').onclick = async () => {

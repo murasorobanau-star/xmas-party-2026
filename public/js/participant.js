@@ -59,6 +59,19 @@
       noProgram: 'プログラムは近日公開します。',
       noSponsors: 'スポンサー情報は近日公開します。',
       teamOf: (n) => `${n}人チーム`,
+      gTitle: '仲間を集めましょう',
+      gBody: (n) => `あなたと同じキャラクターの人が、あなたを含めて${n}人います。会場で同じキャラクターの画面を持っている人を探して、その人の「ID番号」を入力してください。`,
+      gProgress: (a, n) => `${a} / ${n} 人 集まりました`,
+      gFound: '見つけた仲間',
+      gNum: '仲間のID番号',
+      gAdded: (n) => `${n} さんを仲間に加えました！`,
+      gAlready: (n) => `${n} さんはもう仲間に入っています。`,
+      gDoneTitle: 'グループ完成！',
+      gDoneBody: (n) => `${n}人の仲間がそろいました。パーティーを楽しんでください！`,
+      gMembers: 'グループのメンバー',
+      eWrongG: '番号が違うか、別のグループの人です。相手のキャラクターとID番号をもう一度確かめてください。',
+      eSelfG: 'それはあなたの番号です。仲間の番号を入力してください。',
+      eAlone: 'まだほかの仲間が登録していません。少し待ってから探してください。',
     },
     en: {
       welcomeTitle: 'Welcome!',
@@ -114,6 +127,19 @@
       noProgram: 'The program will be announced soon.',
       noSponsors: 'Sponsor information coming soon.',
       teamOf: (n) => `Team of ${n}`,
+      gTitle: 'Gather your group',
+      gBody: (n) => `There are ${n} people (including you) with the same character as you. Find people showing the same character on their phone and enter their ID number.`,
+      gProgress: (a, n) => `${a} / ${n} gathered`,
+      gFound: 'Members you found',
+      gNum: 'Member’s ID number',
+      gAdded: (n) => `${n} joined your group!`,
+      gAlready: (n) => `${n} is already in your group.`,
+      gDoneTitle: 'Your group is complete!',
+      gDoneBody: (n) => `All ${n} members are together. Enjoy the party!`,
+      gMembers: 'Your group',
+      eWrongG: 'That number doesn’t match, or they are in another group. Check their character and ID number again.',
+      eSelfG: 'That is your own number. Please enter a group member’s number.',
+      eAlone: 'No other members have joined yet. Please wait a little and try again.',
     },
   };
   let lang = store.get('lang') || ((navigator.language || '').startsWith('ja') ? 'ja' : 'en');
@@ -175,25 +201,25 @@
     const tm = me.team;
     const box = $('#teamCard');
     if (!tm) { box.innerHTML = ''; return; }
-    const names = tm.partners.map((p) => `${p.firstName} (#${p.number})`).join(' / ');
     const m = msg ? `<div class="msg ${msg.cls}">${esc(msg.text)}</div>` : '';
-    const form = `<form class="partner-form" id="pForm">
-        <input id="pNum" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="000" aria-label="${esc(t('partnerNum'))}" autocomplete="off">
-        <button class="btn green">${esc(t('check'))}</button>
-      </form>`;
+    const list = tm.partners.length
+      ? `<ul class="glist">${tm.partners.map((p) => `<li>${esc(p.firstName)}<b>#${esc(p.number)}</b></li>`).join('')}</ul>` : '';
     if (tm.status === 'formed') {
-      box.innerHTML = `<div class="formed"><div class="seal">${icon('star')}</div><p class="kicker">Team Complete</p><h2>${esc(t('formedTitle'))}</h2><p>${esc(t('formedBody', names))}</p></div>`;
-    } else if (tm.status === 'waiting') {
-      box.innerHTML = `<p class="kicker">Your Partner</p><h2>${esc(t('waitingTitle'))}</h2><p class="center"><span class="status waiting">Waiting</span></p><p>${esc(t('waitingBody'))}</p>`;
-    } else {
-      const body = tm.size >= 3 ? t('searchBody3') : t('searchBody');
-      box.innerHTML = `<p class="kicker">Find Your Match</p><h2>${esc(t('searchTitle'))}</h2>
-        ${tm.size >= 3 ? `<p class="center"><span class="status partial">${esc(t('teamOf', tm.size))}</span></p>` : ''}
-        <p>${esc(body)}</p>
-        ${tm.status === 'partial' && names ? `<div class="msg ok">${esc(t('partialBody', names))}</div>` : ''}
-        <label for="pNum">${esc(t('partnerNum'))}</label>${form}${m}`;
-      $('#pForm').onsubmit = submitPartner;
+      box.innerHTML = `<div class="formed"><div class="seal">${icon('star')}</div><p class="kicker">Group Complete</p><h2>${esc(t('gDoneTitle'))}</h2><p>${esc(t('gDoneBody', tm.size))}</p>
+        <p class="kicker" style="margin-top:14px">${esc(t('gMembers'))}</p>${list}</div>`;
+      return;
     }
+    const pct = Math.round((Math.min(tm.gathered, tm.target) / tm.target) * 100);
+    box.innerHTML = `<p class="kicker">Find Your Group</p><h2>${esc(t('gTitle'))}</h2>
+      <p>${esc(t('gBody', tm.target))}</p>
+      <div class="gprog"><div class="gbar"><i style="width:${pct}%"></i></div><b>${esc(t('gProgress', tm.gathered, tm.target))}</b></div>
+      ${tm.partners.length ? `<p class="kicker" style="margin-top:10px">${esc(t('gFound'))}</p>${list}` : ''}
+      <label for="pNum">${esc(t('gNum'))}</label>
+      <form class="partner-form" id="pForm">
+        <input id="pNum" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="000" aria-label="${esc(t('gNum'))}" autocomplete="off">
+        <button class="btn green">${esc(t('check'))}</button>
+      </form>${m}`;
+    $('#pForm').onsubmit = submitPartner;
   }
 
   function renderPub() {
@@ -247,10 +273,11 @@
     btn.disabled = true;
     try {
       const r = await api('/api/me/confirm', { method: 'POST', headers: { 'X-Token': token }, body: { number: v } });
-      msg = null;
+      const p = r.partner ? r.partner.firstName : v;
+      msg = r.formed ? null : { cls: 'ok', text: t(r.already ? 'gAlready' : 'gAdded', p) };
       setMe(r.me);
     } catch (err) {
-      const map = { wrong: 'eWrong', self: 'eSelf', partner_not_arrived: 'eNotArrived' };
+      const map = { wrong: 'eWrongG', self: 'eSelfG', partner_not_arrived: 'eAlone' };
       if (err.status === 401) return logout();
       if (err.data && err.data.error === 'locked') msg = { cls: 'err', text: t('eLocked', err.data.retryInSec) };
       else msg = { cls: 'err', text: t(map[err.data && err.data.error] || 'eNet') };

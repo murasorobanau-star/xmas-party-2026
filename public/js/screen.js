@@ -66,7 +66,7 @@
       st.innerHTML = `<section><div class="kick">Live Status</div><h2 class="h">いまの状況</h2>
         <div class="big2">
           <div class="panel"><div class="lbl"><small>Checked in</small>受付</div><div class="num goldtext" id="sIn"></div><div class="pbar"><i id="bIn"></i></div></div>
-          <div class="panel"><div class="lbl"><small>Teams matched</small>チーム結成</div><div class="num goldtext" id="sForm"></div><div class="pbar"><i id="bForm"></i></div><div class="sub" id="sTeams"></div></div>
+          <div class="panel"><div class="lbl"><small>Groups complete</small>グループ完成</div><div class="num goldtext" id="sForm"></div><div class="pbar"><i id="bForm"></i></div><div class="sub" id="sTeams"></div></div>
         </div></section>`;
       updateStats();
     } else if (m === 'program') {
@@ -121,7 +121,7 @@
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     set('sIn', `${s.checkedIn}<small> / ${s.total}</small>`);
     set('sForm', `${s.formedPct}<small>%</small>`);
-    set('sTeams', `${s.formedTeams} チーム結成 / teams matched`);
+    set('sTeams', `${s.formedTeams} / ${s.teams} グループ完成 / groups complete`);
     const bi = document.getElementById('bIn');
     if (bi) bi.style.width = (s.total ? (s.checkedIn / s.total) * 100 : 0) + '%';
     const bf = document.getElementById('bForm');
