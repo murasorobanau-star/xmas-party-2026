@@ -235,12 +235,38 @@
     $('#pForm').onsubmit = submitPartner;
   }
 
+  // プログラムの1行を「時間（6 – 7 PM）・見出し・中身」に分ける（例：'Mingle — Meet new friends · Find Your Tribe'）
+  function agendaItem(p) {
+    const hm = [...String(p.time || '').matchAll(/(\d{1,2}):(\d{2})/g)].map((m) => [+m[1], +m[2]]);
+    const f = ([h, mi]) => `${h % 12 || 12}${mi ? ':' + String(mi).padStart(2, '0') : ''}`;
+    const ap = (h) => (h >= 12 ? 'PM' : 'AM');
+    let time = p.time || '';
+    if (hm.length >= 2) time = ap(hm[0][0]) === ap(hm[1][0]) ? `${f(hm[0])} – ${f(hm[1])} ${ap(hm[1][0])}` : `${f(hm[0])} ${ap(hm[0][0])} – ${f(hm[1])} ${ap(hm[1][0])}`;
+    else if (hm.length === 1) time = `${f(hm[0])} ${ap(hm[0][0])}`;
+    const en = String(p.en || '');
+    const ja = String(p.ja || '');
+    const [enTitle, enRest] = en.includes(' — ') ? en.split(' — ') : [en, ''];
+    const [jaTitle, jaRest] = ja.includes('：') ? ja.split('：') : [ja, ''];
+    return { time, enTitle: enTitle.trim(), items: enRest ? enRest.split(/\s*·\s*/).filter(Boolean) : [], jaTitle: jaTitle.trim(), jaRest: (jaRest || '').trim() };
+  }
+
   function renderPub() {
     if (!pub) return;
     const pl = pub.program || [];
     $('#progList').innerHTML = pl.length
-      ? pl.map((p) => `<li><span class="prog-time">${esc(p.time)}</span> <span>${esc(lang === 'en' ? p.en || p.ja : p.ja || p.en)}${lang === 'en' && p.en && p.ja ? `<small class="jsub">${esc(p.ja)}</small>` : ''}</span></li>`).join('')
-      : `<li class="muted">${tt('noProgram')}</li>`;
+      ? `<ol class="agenda">${pl.map((p, i) => {
+          const a = agendaItem(p);
+          const title = lang === 'en' ? a.enTitle || a.jaTitle : a.jaTitle || a.enTitle;
+          const sub = lang === 'en' ? a.jaTitle : a.enTitle;
+          const chips = lang === 'en' || !a.jaRest ? a.items : a.jaRest.split(/[・\/]/).map((x) => x.trim()).filter(Boolean);
+          return `<li class="ag${i === pl.length - 1 ? ' finale' : ''}">
+            <div class="ag-time">${esc(a.time)}</div>
+            <div class="ag-body"><h3>${esc(title)}${sub && sub !== title ? `<small>${esc(sub)}</small>` : ''}</h3>
+              ${chips.length ? `<div class="ag-chips">${chips.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
+              ${lang === 'en' && /[^\x00-\x7F]/.test(a.jaRest) ? `<p class="ag-ja">${esc(a.jaRest)}</p>` : ''}</div>
+          </li>`;
+        }).join('')}</ol>`
+      : `<p class="muted">${tt('noProgram')}</p>`;
     const sp = pub.sponsors || [];
     $('#spList').innerHTML = sp.length
       ? sp.map((s) => {

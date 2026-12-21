@@ -27,7 +27,7 @@
     if (key === shown && !force) return;
     shown = key;
     const strip = false; // 受付案内の下のスポンサーの帯は出さない（スポンサーは「スポンサー」の画面で映す）
-    $('#foot').textContent = m === 'bingo' || m === 'checkin' || strip ? '' : `${pub.venue}  ·  ${pub.date.split('-').reverse().join('.')}`;
+    $('#foot').textContent = m === 'bingo' || m === 'checkin' || m === 'program' || strip ? '' : `${pub.venue}  ·  ${pub.date.split('-').reverse().join('.')}`;
     $('#spstrip').classList.toggle('hidden', !strip);
     if (strip) {
       $('#spstrip').innerHTML = '<span class="lbl">Sponsored by</span>' + pub.sponsors.slice(0, 8).map((s) => `<div class="s">${s.logo ? `<img src="${esc(s.logo)}" alt="${esc(s.name)}">` : esc(s.name)}</div>`).join('');
@@ -71,8 +71,12 @@
       updateStats();
     } else if (m === 'program') {
       const pl = pub.program || [];
-      st.innerHTML = `<section><div class="kick">Tonight</div><h2 class="h">Programme<small>プログラム</small></h2>
-        <ul class="prog">${pl.map((p) => `<li><span class="tm">${esc(p.time)}</span><span>${esc(p.en || p.ja)}${p.en && p.ja ? `<span class="ja">${esc(p.ja)}</span>` : ''}</span></li>`).join('') || '<li>Coming soon</li>'}</ul></section>`;
+      st.innerHTML = `<section class="agsec"><div class="kick">${esc(pub.venue || '')} · Tonight’s Agenda</div><h1 class="ttl goldtext agttl">Tonight<small>プログラム</small></h1>
+        <ol class="agx">${pl.map((p, i) => { const a = agendaItem(p); return `<li class="${i === pl.length - 1 ? 'finale' : ''}">
+          <div class="t">${esc(a.time)}</div>
+          <div class="b"><div class="tt">${esc(a.enTitle || a.jaTitle)}${a.jaTitle && a.jaTitle !== a.enTitle ? `<small>${esc(a.jaTitle)}</small>` : ''}</div>
+            ${a.items.length ? `<div class="it">${a.items.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</div></li>`; }).join('')}</ol>
+        <ul class="prog" style="display:none">${pl.map((p) => `<li><span class="tm">${esc(p.time)}</span><span>${esc(p.en || p.ja)}</span></li>`).join('') || '<li>Coming soon</li>'}</ul></section>`;
     } else if (m === 'sponsors') {
       const sp = pub.sponsors || [];
       const vids = (pub.sponsorVideos || []).filter((v) => v && v.name);
@@ -105,6 +109,21 @@
     if (k < 0.999) { sec.style.transformOrigin = 'center center'; sec.style.scale = String(k); }
   }
   addEventListener('resize', () => fitStage());
+
+  // プログラムの1行を「時間（6 – 7 PM）・見出し・中身」に分ける（例：'Mingle — Meet new friends · Find Your Tribe'）
+  function agendaItem(p) {
+    const hm = [...String(p.time || '').matchAll(/(\d{1,2}):(\d{2})/g)].map((m) => [+m[1], +m[2]]);
+    const f = ([h, mi]) => `${h % 12 || 12}${mi ? ':' + String(mi).padStart(2, '0') : ''}`;
+    const ap = (h) => (h >= 12 ? 'PM' : 'AM');
+    let time = p.time || '';
+    if (hm.length >= 2) time = ap(hm[0][0]) === ap(hm[1][0]) ? `${f(hm[0])} – ${f(hm[1])} ${ap(hm[1][0])}` : `${f(hm[0])} ${ap(hm[0][0])} – ${f(hm[1])} ${ap(hm[1][0])}`;
+    else if (hm.length === 1) time = `${f(hm[0])} ${ap(hm[0][0])}`;
+    const en = String(p.en || '');
+    const ja = String(p.ja || '');
+    const [enTitle, enRest] = en.includes(' — ') ? en.split(' — ') : [en, ''];
+    const [jaTitle, jaRest] = ja.includes('：') ? ja.split('：') : [ja, ''];
+    return { time, enTitle: enTitle.trim(), items: enRest ? enRest.split(/\s*·\s*/).filter(Boolean) : [], jaTitle: jaTitle.trim(), jaRest: (jaRest || '').trim() };
+  }
 
   function joinUrl() {
     const u = pub.joinUrl ? safeUrl(pub.joinUrl) : '';
