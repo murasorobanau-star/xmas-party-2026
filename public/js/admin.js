@@ -174,12 +174,22 @@
     const fr = $('#gBingoFrame');
     // 開いたときだけ読み込む（毎回読み込み直すと操作が途切れるので、URLが変わったときだけ）
     if (view === 'games' && bingoAdmin && fr.dataset.src !== bingoAdmin) { fr.dataset.src = bingoAdmin; fr.src = bingoAdmin; }
-    const others = (D.settings.games || []).filter((g) => trimSlash(g.url) !== trimSlash(D.settings.bingoUrl));
-    $('#gHostList').innerHTML = others.map((g) => {
-      const h = hostOf(g);
-      const name = esc(g.ja || g.en || g.url);
-      return `<li style="margin:8px 0">${name}　${h ? `<a class="btn small" href="${esc(h)}" target="_blank" rel="noopener">司会画面を開く ↗</a>` : '<span class="muted">司会用のURLが未設定です（設定 → GAMES）</span>'}</li>`;
-    }).join('') || '<li class="muted">ありません</li>';
+    // ほかのゲーム（ゲームショーなど）の司会画面も、ここに埋め込む。並びや中身が変わったときだけ作り直す
+    const others = (D.settings.games || []).filter((g) => trimSlash(g.url) !== trimSlash(D.settings.bingoUrl))
+      .map((g) => ({ name: g.ja || g.en || g.url, host: hostOf(g) }));
+    const key = JSON.stringify(others);
+    const box = $('#gHostList');
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      box.innerHTML = others.map((g, i) => `<div class="card">
+        <h2>🎮 ${esc(g.name)} の進行</h2>
+        ${g.host ? `<p class="muted">下の画面で、このゲームの司会・進行ができます。</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn ghost" href="${esc(g.host)}" target="_blank" rel="noopener">別のタブで開く ↗</a></div>
+        <iframe data-host="${i}" data-url="${esc(g.host)}" title="${esc(g.name)} の司会画面" allow="autoplay; fullscreen; clipboard-write" style="width:100%;height:1100px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#0b1a14"></iframe>`
+        : '<p class="muted">司会用のURLが未設定です（設定 → GAMES の「司会・管理用のURL」）</p>'}
+      </div>`).join('');
+    }
+    if (view === 'games') $$('#gHostList iframe').forEach((f) => { if (!f.getAttribute('src')) f.src = f.dataset.url; });
   }
   $('#gBingoScr').onclick = () => post('/api/admin/screen', { mode: 'bingo', auto: false });
 

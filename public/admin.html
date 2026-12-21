@@ -172,13 +172,9 @@
           <button class="btn green" id="gBingoScr">📺 会場スクリーンをビンゴにする</button>
           <a class="btn ghost" id="gBingoOpen" target="_blank" rel="noopener">別のタブで開く ↗</a>
         </div>
-        <iframe id="gBingoFrame" title="ビンゴの管理画面" style="width:100%;height:1100px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#06231a"></iframe>
+        <iframe id="gBingoFrame" title="ビンゴの管理画面" allow="autoplay; fullscreen; clipboard-write" style="width:100%;height:1100px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#06231a"></iframe>
       </div>
-      <div class="card">
-        <h2>ほかのゲームの司会画面</h2>
-        <p class="muted">「設定」の GAMES に入れたゲームの、司会・管理用の画面を開きます。</p>
-        <ul id="gHostList" style="list-style:none;padding:0;margin:0"></ul>
-      </div>
+      <div id="gHostList"></div>
     </section>
 
     <!-- 取り込み -->
