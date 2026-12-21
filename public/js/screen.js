@@ -39,18 +39,18 @@
       const url = joinUrl();
       st.innerHTML = `<section><div class="ck${strip ? ' withsp' : ''}">
         <div class="qrside">
-          <div class="kick">Scan to join · 参加はこちら</div>
+          <div class="kick">Scan to join<span class="jk">参加はこちら</span></div>
           <div class="qrw" style="margin-top:2.5vh">${qrSVG(url)}</div>
           <div class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
           <ol class="steps">
-            <li><b>1</b>QRコードを読み取る<small>Scan the QR code</small></li>
-            <li><b>2</b>お名前を入れて「登録する」<small>Enter your name and tap “Join”</small></li>
+            <li><b>1</b>Scan the QR code<small>QRコードを読み取る</small></li>
+            <li><b>2</b>Enter your name and tap “Join”<small>お名前を入れて「登録する」</small></li>
           </ol>
         </div>
         <div class="listside regside">
-          <div class="kick">Registered · 登録済み</div>
-          <div class="regnum"><b id="ckCnt">0</b><span>名</span></div>
-          <div class="regsub">のお客さまが登録しました<small>guests have joined</small></div>
+          <div class="kick">Registered<span class="jk">登録済み</span></div>
+          <div class="regnum"><b id="ckCnt">0</b></div>
+          <div class="regsub">guests have joined<small>登録したお客さまの人数</small></div>
         </div>
       </div></section>`;
       seenNums = null;
@@ -58,30 +58,30 @@
     } else if (m === 'welcome') {
       const pick = ['koala', 'kangaroo', 'quokka', 'wombat', 'platypus', 'cockatoo', 'fairy-penguin'];
       const names = Object.fromEntries((window.Characters ? Characters.ANIMALS : []).map((a) => [a.id, a.en]));
-      st.innerHTML = `<section><div class="kick">Merry Christmas · メリークリスマス</div>
+      st.innerHTML = `<section><div class="kick">Merry Christmas<span class="jk">メリークリスマス</span></div>
         <h1 class="ttl goldtext">${title}<small>2026</small></h1>${rule}
         <div class="animals">${pick.map((id) => `<div class="m"><img src="/img/animals/${id}.jpg" alt="" onerror="this.outerHTML='<span>${esc(names[id] || id)}</span>'"></div>`).join('')}</div>
-        <p class="sub">同じキャラクターの方を探してください ／ <i style="font-family:var(--serif-en)">Find your matching companion</i></p></section>`;
+        <p class="sub">Find the 10 guests who share your character<small>同じキャラクターの仲間10人を探してください</small></p></section>`;
     } else if (m === 'stats') {
-      st.innerHTML = `<section><div class="kick">Live Status</div><h2 class="h">いまの状況</h2>
+      st.innerHTML = `<section><div class="kick">Live</div><h2 class="h">Tonight So Far<small>いまの状況</small></h2>
         <div class="big2">
-          <div class="panel"><div class="lbl"><small>Checked in</small>受付</div><div class="num goldtext" id="sIn"></div><div class="pbar"><i id="bIn"></i></div></div>
-          <div class="panel"><div class="lbl"><small>Groups complete</small>グループ完成</div><div class="num goldtext" id="sForm"></div><div class="pbar"><i id="bForm"></i></div><div class="sub" id="sTeams"></div></div>
+          <div class="panel"><div class="lbl">Guests joined<small>登録したお客さま</small></div><div class="num goldtext" id="sIn"></div><div class="pbar"><i id="bIn"></i></div></div>
+          <div class="panel"><div class="lbl">Groups complete<small>完成したグループ</small></div><div class="num goldtext" id="sForm"></div><div class="pbar"><i id="bForm"></i></div><div class="sub" id="sTeams"></div></div>
         </div></section>`;
       updateStats();
     } else if (m === 'program') {
       const pl = pub.program || [];
-      st.innerHTML = `<section><div class="kick">Programme</div><h2 class="h">プログラム</h2>
-        <ul class="prog">${pl.map((p) => `<li><span class="tm">${esc(p.time)}</span><span>${esc(p.ja)}<span class="en">${esc(p.en)}</span></span></li>`).join('') || '<li>Coming soon</li>'}</ul></section>`;
+      st.innerHTML = `<section><div class="kick">Tonight</div><h2 class="h">Programme<small>プログラム</small></h2>
+        <ul class="prog">${pl.map((p) => `<li><span class="tm">${esc(p.time)}</span><span>${esc(p.en || p.ja)}${p.en && p.ja ? `<span class="ja">${esc(p.ja)}</span>` : ''}</span></li>`).join('') || '<li>Coming soon</li>'}</ul></section>`;
     } else if (m === 'sponsors') {
       const sp = pub.sponsors || [];
-      st.innerHTML = `<section><div class="kick">With Gratitude</div><h2 class="h">ご協賛いただいた皆さま</h2>
+      st.innerHTML = `<section><div class="kick">With Gratitude</div><h2 class="h">Our Sponsors<small>ご協賛いただいた皆さま</small></h2>
         <div class="spg">${sp.map((s) => `<div class="s">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : ''}<b>${esc(s.name)}</b></div>`).join('') || '<p class="sub">Coming soon</p>'}</div></section>`;
     } else if (m === 'bingo') {
       const u = safeUrl(pub.bingoScreenUrl);
       st.innerHTML = u
         ? `<iframe class="bingo" src="${esc(u)}" allow="autoplay; fullscreen" title="Bingo"></iframe>`
-        : `<section><div class="kick">Christmas Games</div><h1 class="ttl goldtext">Games</h1>${rule}<p class="sub">まもなく開始いたします ／ Starting soon</p></section>`;
+        : `<section><div class="kick">Christmas Games</div><h1 class="ttl goldtext">Games</h1>${rule}<p class="sub">Starting soon<small>まもなく開始いたします</small></p></section>`;
     } else if (m === 'message') {
       st.innerHTML = `<section><div class="msgtxt">${esc(pub.screen.message || '')}</div></section>`;
     }
@@ -133,11 +133,11 @@
   function updateStats() {
     const s = pub.stats;
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    set('sIn', `${s.checkedIn}<small> / ${s.total}</small>`);
+    set('sIn', `${s.loggedIn}`); // 受付なしの流れ：登録した人数
     set('sForm', `${s.formedPct}<small>%</small>`);
-    set('sTeams', `${s.formedTeams} / ${s.teams} グループ完成 / groups complete`);
+    set('sTeams', `${s.formedTeams} / ${s.teams} groups complete<small>グループ完成</small>`);
     const bi = document.getElementById('bIn');
-    if (bi) bi.style.width = (s.total ? (s.checkedIn / s.total) * 100 : 0) + '%';
+    if (bi) bi.style.width = (s.teams ? Math.min(100, (s.loggedIn / (s.teams * 10)) * 100) : 0) + '%';
     const bf = document.getElementById('bForm');
     if (bf) bf.style.width = s.formedPct + '%';
   }
