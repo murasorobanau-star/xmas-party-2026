@@ -36,6 +36,10 @@ try {
   // 以前の保存データでプログラムやスポンサー動画が空なら、用意してある内容を使う
   if (!Array.isArray(S.settings.program) || !S.settings.program.length) S.settings.program = base.settings.program;
   S.settings.sponsorVideos = Array.isArray(S.settings.sponsorVideos) ? core.normVideos(S.settings.sponsorVideos, base.settings.sponsorVideos) : base.settings.sponsorVideos;
+  // ゲームショーの本番の場所が変わった（古い場所は転送されるが、転送で名前の受け渡しが消える）ので、保存済みの設定も新しい場所に直す
+  for (const g of S.settings.games || []) {
+    for (const k of ['url', 'host']) if (g[k]) g[k] = g[k].replace('gc-christmas-game-preview.onrender.com', 'gold-coast-christmas-game.onrender.com');
+  }
   console.log(`状態を復元しました（参加者 ${Object.keys(S.attendees).length} 人 / チーム ${Object.keys(S.teams).length}）`);
 } catch {}
 

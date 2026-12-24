@@ -176,7 +176,7 @@
     const u = trimSlash(g.url);
     if (!u) return '';
     if (u === trimSlash(D.settings.bingoUrl)) return u + '/admin';
-    if (/gc-christmas-game/.test(u)) return u + '/?view=host';
+    if (/christmas-game/.test(u)) return u + '/?view=host';
     return '';
   }
   function renderGamesTab() {
